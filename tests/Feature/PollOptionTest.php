@@ -1,0 +1,365 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\Participant;
+use App\Models\Poll;
+use App\Models\PollOption;
+use Illuminate\Support\Str;
+
+function optionPayload(array $overrides = []): array
+{
+    return array_merge([
+        'subject' => 'Serra da Estrela',
+        'description' => 'Three hours by coach, plenty of walking.',
+        'submitted_by_name' => 'Ana Ferreira',
+    ], $overrides);
+}
+
+it('lets the owner add options to a draft', function () {
+    $owner = verifiedUser();
+    $poll = Poll::factory()->forOwner($owner)->draft()->create();
+
+    $this->actingAs($owner)
+        ->from(route('polls.options.index', $poll))
+        ->post(route('polls.options.store', $poll), optionPayload())
+        ->assertSessionHas('status', __('options.add.added'));
+
+    $option = $poll->options()->sole();
+
+    expect($option->subject)->toBe('Serra da Estrela')
+        ->and($option->position)->toBe(1)
+        ->and($option->submitted_by_user_id)->toBe($owner->getKey());
+});
+
+it('lets the owner add options while collection is open', function () {
+    $owner = verifiedUser();
+    $poll = Poll::factory()->forOwner($owner)->collectingOptions()->create();
+
+    $this->actingAs($owner)
+        ->post(route('polls.options.store', $poll), optionPayload())
+        ->assertSessionHasNoErrors();
+
+    expect($poll->options()->count())->toBe(1);
+});
+
+it('stops the owner adding options once voting has started', function () {
+    $owner = verifiedUser();
+    $poll = Poll::factory()->forOwner($owner)->voting()->create();
+
+    $this->actingAs($owner)
+        ->post(route('polls.options.store', $poll), optionPayload())
+        ->assertForbidden();
+
+    expect($poll->options()->count())->toBe(0);
+});
+
+it('lets a participant submit an option when the poll is open to participants', function () {
+    $poll = Poll::factory()->collectingOptions()->openToParticipants()->create();
+    $participant = verifiedUser();
+
+    $this->actingAs($participant)
+        ->post(route('poll.options.store', $poll), optionPayload())
+        ->assertRedirect(route('poll.show', $poll));
+
+    $option = $poll->options()->sole();
+
+    expect($option->submitted_by_user_id)->toBe($participant->getKey())
+        ->and($option->participant_id)->not->toBeNull()
+        ->and($poll->participants()->count())->toBe(1);
+});
+
+it('lets a public guest submit an option after giving a name', function () {
+    $poll = Poll::factory()->collectingOptions()->openToParticipants()->create();
+
+    $joined = $this->post(route('poll.participant.store', $poll), ['display_name' => 'Guest Visitor']);
+    $joined->assertRedirect(route('poll.show', $poll));
+
+    $this->withCookies(carriedCookies($joined))
+        ->post(route('poll.options.store', $poll), optionPayload(['submitted_by_name' => 'Guest Visitor']))
+        ->assertRedirect(route('poll.show', $poll));
+
+    expect($poll->options()->count())->toBe(1)
+        ->and($poll->participants()->sole()->display_name)->toBe('Guest Visitor');
+});
+
+it('asks a nameless guest for a name before accepting an option', function () {
+    $poll = Poll::factory()->collectingOptions()->openToParticipants()->create();
+
+    $this->from(route('poll.show', $poll))
+        ->post(route('poll.options.store', $poll), optionPayload())
+        ->assertSessionHas('error', __('ballots.errors.no_participant'));
+
+    expect($poll->options()->count())->toBe(0);
+});
+
+it('rejects a participant option when only the owner may add options', function () {
+    $poll = Poll::factory()->collectingOptions()->create();
+
+    $this->actingAs(verifiedUser())
+        ->post(route('poll.options.store', $poll), optionPayload())
+        ->assertForbidden();
+
+    expect($poll->options()->count())->toBe(0);
+});
+
+it('rejects a participant option once collection has closed', function () {
+    $poll = Poll::factory()->voting()->openToParticipants()->create();
+
+    $this->actingAs(verifiedUser())
+        ->post(route('poll.options.store', $poll), optionPayload())
+        ->assertForbidden();
+});
+
+it('requires a subject, a description and a name', function (string $field) {
+    $owner = verifiedUser();
+    $poll = Poll::factory()->forOwner($owner)->collectingOptions()->create();
+
+    $this->actingAs($owner)
+        ->post(route('polls.options.store', $poll), optionPayload([$field => '']))
+        ->assertSessionHasErrors($field);
+
+    expect($poll->options()->count())->toBe(0);
+})->with([['subject'], ['description'], ['submitted_by_name']]);
+
+it('rejects input that is empty once trimmed', function (string $value) {
+    $owner = verifiedUser();
+    $poll = Poll::factory()->forOwner($owner)->collectingOptions()->create();
+
+    $this->actingAs($owner)
+        ->post(route('polls.options.store', $poll), optionPayload(['subject' => $value]))
+        ->assertSessionHasErrors('subject');
+})->with([['   '], ['---'], ['...!?']]);
+
+it('squishes whitespace in the stored subject', function () {
+    $owner = verifiedUser();
+    $poll = Poll::factory()->forOwner($owner)->collectingOptions()->create();
+
+    $this->actingAs($owner)->post(route('polls.options.store', $poll), optionPayload([
+        'subject' => "  Serra   da    Estrela \n",
+    ]));
+
+    expect($poll->options()->sole()->subject)->toBe('Serra da Estrela');
+});
+
+it('rejects a near-duplicate subject in the same poll', function () {
+    $owner = verifiedUser();
+    $poll = Poll::factory()->forOwner($owner)->collectingOptions()->create();
+    optionsFor($poll, ['Serra da Estrela']);
+
+    $this->actingAs($owner)
+        ->post(route('polls.options.store', $poll), optionPayload(['subject' => '  serra  DA estrela ']))
+        ->assertSessionHasErrors(['subject' => __('options.errors.duplicate_subject')]);
+
+    expect($poll->options()->count())->toBe(1);
+});
+
+it('allows the same subject in a different poll', function () {
+    $owner = verifiedUser();
+    $first = Poll::factory()->forOwner($owner)->collectingOptions()->create();
+    $second = Poll::factory()->forOwner($owner)->collectingOptions()->create();
+
+    optionsFor($first, ['Serra da Estrela']);
+
+    $this->actingAs($owner)
+        ->post(route('polls.options.store', $second), optionPayload(['subject' => 'Serra da Estrela']))
+        ->assertSessionHasNoErrors();
+
+    expect($second->options()->count())->toBe(1);
+});
+
+it('lets a participant edit their own option when the poll allows it', function () {
+    $poll = Poll::factory()->collectingOptions()->openToParticipants()->create();
+    $user = verifiedUser();
+    $participant = participantFor($poll, $user);
+    $option = PollOption::factory()->submittedByParticipant($participant)->create();
+
+    $this->actingAs($user)
+        ->put(route('poll.options.update', ['poll' => $poll, 'option' => $option]), optionPayload([
+            'subject' => 'Gerês',
+            'submitted_by_name' => $participant->display_name,
+        ]))
+        ->assertRedirect(route('poll.show', $poll));
+
+    expect($option->fresh()->subject)->toBe('Gerês');
+});
+
+it('stops a participant editing somebody else\'s option', function () {
+    $poll = Poll::factory()->collectingOptions()->openToParticipants()->create();
+
+    $mine = participantFor($poll, verifiedUser());
+    $theirs = participantFor($poll, $intruder = verifiedUser());
+    $option = PollOption::factory()->submittedByParticipant($mine)->create();
+
+    $this->actingAs($intruder)
+        ->put(route('poll.options.update', ['poll' => $poll, 'option' => $option]), optionPayload())
+        ->assertForbidden();
+
+    $this->actingAs($intruder)
+        ->delete(route('poll.options.destroy', ['poll' => $poll, 'option' => $option]))
+        ->assertForbidden();
+
+    expect($option->fresh()->subject)->toBe($option->subject);
+    expect($theirs->submittedOptions()->count())->toBe(0);
+});
+
+it('stops a participant editing their option when the poll forbids it', function () {
+    $poll = Poll::factory()->collectingOptions()->openToParticipants()->create([
+        'allow_participant_option_edits' => false,
+    ]);
+    $user = verifiedUser();
+    $participant = participantFor($poll, $user);
+    $option = PollOption::factory()->submittedByParticipant($participant)->create();
+
+    $this->actingAs($user)
+        ->put(route('poll.options.update', ['poll' => $poll, 'option' => $option]), optionPayload())
+        ->assertForbidden();
+});
+
+it('lets a participant withdraw their own option', function () {
+    $poll = Poll::factory()->collectingOptions()->openToParticipants()->create();
+    $user = verifiedUser();
+    $participant = participantFor($poll, $user);
+    $option = PollOption::factory()->submittedByParticipant($participant)->create();
+
+    $this->actingAs($user)
+        ->delete(route('poll.options.destroy', ['poll' => $poll, 'option' => $option]))
+        ->assertRedirect(route('poll.show', $poll));
+
+    expect($poll->options()->count())->toBe(0);
+});
+
+it('makes options immutable once voting starts', function () {
+    $owner = verifiedUser();
+    $poll = Poll::factory()->forOwner($owner)->voting()->create();
+    $options = optionsFor($poll, ['First', 'Second']);
+    $option = $options['First'];
+
+    $this->actingAs($owner)
+        ->put(route('polls.options.update', ['poll' => $poll, 'option' => $option]), optionPayload())
+        ->assertForbidden();
+
+    $this->actingAs($owner)
+        ->delete(route('polls.options.destroy', ['poll' => $poll, 'option' => $option]))
+        ->assertForbidden();
+
+    expect($poll->options()->count())->toBe(2)
+        ->and($option->fresh()->subject)->toBe('First');
+});
+
+it('lets the owner reorder options for display', function () {
+    $owner = verifiedUser();
+    $poll = Poll::factory()->forOwner($owner)->collectingOptions()->create();
+    $options = optionsFor($poll, ['First', 'Second', 'Third']);
+
+    $this->actingAs($owner)
+        ->from(route('polls.options.index', $poll))
+        ->post(route('polls.options.reorder', $poll), [
+            'positions' => [
+                $options['Third']->id => 1,
+                $options['First']->id => 2,
+                $options['Second']->id => 3,
+            ],
+        ])
+        ->assertSessionHas('status', __('options.reorder.saved'));
+
+    expect($poll->options()->pluck('subject')->all())->toBe(['Third', 'First', 'Second']);
+});
+
+it('enforces the maximum number of options', function () {
+    config(['democratia.polls.maximum_options' => 2]);
+
+    $owner = verifiedUser();
+    $poll = Poll::factory()->forOwner($owner)->collectingOptions()->create();
+    optionsFor($poll, ['First', 'Second']);
+
+    $this->actingAs($owner)
+        ->from(route('polls.options.index', $poll))
+        ->post(route('polls.options.store', $poll), optionPayload())
+        ->assertSessionHas('error', __('options.errors.too_many', ['count' => 2]));
+
+    expect($poll->options()->count())->toBe(2);
+});
+
+it('escapes user supplied option content', function () {
+    $poll = Poll::factory()->collectingOptions()->create();
+    PollOption::factory()->forPoll($poll)->create([
+        'subject' => '<script>alert(1)</script>',
+        'normalized_subject' => PollOption::normalizeSubject('<script>alert(1)</script>'),
+        'description' => '<img src=x onerror=alert(2)>',
+    ]);
+
+    $response = $this->get(route('poll.show', $poll));
+
+    $response->assertSuccessful()
+        ->assertDontSee('<script>alert(1)</script>', escape: false)
+        ->assertDontSee('<img src=x onerror=alert(2)>', escape: false)
+        ->assertSee('&lt;script&gt;', escape: false);
+});
+
+it('reuses one participant record per browser across submissions', function () {
+    $poll = Poll::factory()->collectingOptions()->openToParticipants()->create();
+
+    $joined = $this->post(route('poll.participant.store', $poll), ['display_name' => 'Guest Visitor']);
+
+    $this->withCookies(carriedCookies($joined));
+
+    $this->post(route('poll.options.store', $poll), optionPayload([
+        'subject' => 'First idea',
+        'submitted_by_name' => 'Guest Visitor',
+    ]))->assertSessionHasNoErrors();
+
+    $this->post(route('poll.options.store', $poll), optionPayload([
+        'subject' => 'Second idea',
+        'submitted_by_name' => 'Guest Visitor',
+    ]))->assertSessionHasNoErrors();
+
+    expect($poll->participants()->count())->toBe(1)
+        ->and($poll->options()->count())->toBe(2);
+});
+
+it('never stores a raw guest token', function () {
+    $poll = Poll::factory()->collectingOptions()->create();
+
+    $this->post(route('poll.participant.store', $poll), ['display_name' => 'Guest Visitor']);
+
+    $participant = $poll->participants()->sole();
+
+    expect($participant->guest_token_hash)->not->toBeNull()
+        ->and(mb_strlen($participant->guest_token_hash))->toBe(64)
+        ->and($participant->guest_token_hash)->toMatch('/^[0-9a-f]{64}$/')
+        ->and($participant->toArray())->not->toHaveKey('guest_token_hash');
+});
+
+it('normalises subjects for duplicate detection', function () {
+    expect(PollOption::normalizeSubject('  Serra   da  Estrela '))->toBe('serra da estrela')
+        ->and(PollOption::normalizeSubject('SERRA DA ESTRELA'))->toBe('serra da estrela')
+        ->and(PollOption::normalizeSubject('Gerês'))->toBe('geres');
+});
+
+it('gives one browser a separate participant record in every poll', function () {
+    $first = Poll::factory()->collectingOptions()->create();
+    $second = Poll::factory()->collectingOptions()->create();
+
+    $joined = $this->post(route('poll.participant.store', $first), ['display_name' => 'Guest Visitor']);
+
+    $this->withCookies(carriedCookies($joined))
+        ->post(route('poll.participant.store', $second), ['display_name' => 'Guest Visitor']);
+
+    // One token, one participant per poll: the same browser is recognised in
+    // both, but the records — and therefore the ballots — stay separate.
+    expect(Participant::count())->toBe(2)
+        ->and($first->participants()->sole()->guest_token_hash)
+        ->toBe($second->participants()->sole()->guest_token_hash);
+});
+
+it('refuses to admit a participant beyond the configured limit', function () {
+    $poll = Poll::factory()->collectingOptions()->create(['max_participants' => 1]);
+    participantFor($poll, null, Str::random(43));
+
+    $this->from(route('poll.show', $poll))
+        ->post(route('poll.participant.store', $poll), ['display_name' => 'Second Guest'])
+        ->assertSessionHas('error', __('polls.errors.at_capacity'));
+
+    expect($poll->participants()->count())->toBe(1);
+});

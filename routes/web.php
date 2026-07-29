@@ -1,0 +1,228 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Http\Controllers\Admin\PlatformController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
+use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\EmailVerificationNotificationController;
+use App\Http\Controllers\Auth\EmailVerificationPromptController;
+use App\Http\Controllers\Auth\NewPasswordController;
+use App\Http\Controllers\Auth\PasswordResetLinkController;
+use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\Auth\VerifyEmailController;
+use App\Http\Controllers\ChangelogController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DocumentationController;
+use App\Http\Controllers\LandingController;
+use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\Polls\PollController;
+use App\Http\Controllers\Polls\PollInvitationController;
+use App\Http\Controllers\Polls\PollOptionController;
+use App\Http\Controllers\Polls\PollPublicIdController;
+use App\Http\Controllers\Polls\PollResultController;
+use App\Http\Controllers\Polls\PollResultExportController;
+use App\Http\Controllers\Polls\PollTransitionController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Public\BallotController;
+use App\Http\Controllers\Public\ParticipantController;
+use App\Http\Controllers\Public\ParticipantOptionController;
+use App\Http\Controllers\Public\PublicPollController;
+use App\Http\Controllers\Public\PublicResultController;
+use App\Http\Controllers\ThemeController;
+use App\Http\Controllers\UserSearchController;
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| Public
+|--------------------------------------------------------------------------
+*/
+
+Route::get('/', LandingController::class)->name('home');
+
+// Locale and theme are available to everyone, including guests mid-poll.
+Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update');
+Route::post('/theme', [ThemeController::class, 'update'])->name('theme.update');
+
+/*
+| Documentation and changelog
+|--------------------------------------------------------------------------
+| Both are authored as markdown files under resources/markdown and rendered by
+| the same view, so the two pages stay identical in structure and styling.
+| Neither is gated: documentation is no use behind a login.
+*/
+
+Route::get('/docs', [DocumentationController::class, 'index'])->name('docs.index');
+Route::get('/docs/{page}', [DocumentationController::class, 'show'])->name('docs.show');
+
+Route::get('/changelog', [ChangelogController::class, 'index'])->name('changelog.index');
+Route::get('/changelog/{page}', [ChangelogController::class, 'show'])->name('changelog.show');
+
+/*
+|--------------------------------------------------------------------------
+| Authentication
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware('guest')->group(function (): void {
+    Route::get('/register', [RegisteredUserController::class, 'create'])->name('register');
+    Route::post('/register', [RegisteredUserController::class, 'store'])->middleware('throttle:register');
+
+    Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
+    Route::post('/login', [AuthenticatedSessionController::class, 'store']);
+
+    Route::get('/forgot-password', [PasswordResetLinkController::class, 'create'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetLinkController::class, 'store'])
+        ->middleware('throttle:password-reset')
+        ->name('password.email');
+
+    Route::get('/reset-password/{token}', [NewPasswordController::class, 'create'])->name('password.reset');
+    Route::post('/reset-password', [NewPasswordController::class, 'store'])
+        ->middleware('throttle:password-reset')
+        ->name('password.store');
+});
+
+Route::middleware('auth')->group(function (): void {
+    Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
+
+    Route::get('/email/verify', EmailVerificationPromptController::class)->name('verification.notice');
+    Route::get('/email/verify/{id}/{hash}', VerifyEmailController::class)
+        ->middleware('signed')
+        ->name('verification.verify');
+    Route::post('/email/verification-notification', [EmailVerificationNotificationController::class, 'store'])
+        ->middleware('throttle:6,1')
+        ->name('verification.send');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Authenticated application
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware('auth')->group(function (): void {
+    Route::get('/dashboard', DashboardController::class)->middleware('verified')->name('dashboard');
+
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/read', [NotificationController::class, 'markAllRead'])->name('notifications.read');
+
+    Route::get('/account', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/account', [ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/account/preferences', [ProfileController::class, 'updatePreferences'])->name('profile.preferences.update');
+    Route::put('/account/password', [ProfileController::class, 'updatePassword'])->name('profile.password.update');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Administration
+|--------------------------------------------------------------------------
+|
+| The `admin` middleware is a coarse first gate; every controller behind it also
+| runs its own policy check, so omitting either one still fails safe.
+|
+*/
+
+Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.')->group(function (): void {
+    Route::get('/', PlatformController::class)->name('index');
+
+    Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
+    Route::get('/users/{user}', [AdminUserController::class, 'show'])->name('users.show');
+    Route::put('/users/{user}/role', [AdminUserController::class, 'updateRole'])->name('users.role.update');
+    Route::post('/users/{user}/verify', [AdminUserController::class, 'verifyEmail'])->name('users.verify');
+    Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Poll management (owner facing)
+|--------------------------------------------------------------------------
+|
+| Owner routes bind polls by primary key and never expose a secret in the URL:
+| access is decided by the session plus a policy check on every action.
+|
+*/
+
+Route::middleware(['auth', 'verified'])->prefix('dashboard')->group(function (): void {
+    Route::get('/people/search', UserSearchController::class)
+        ->middleware('throttle:user-search')
+        ->name('users.search');
+
+    Route::get('/polls', [PollController::class, 'index'])->name('polls.index');
+    Route::get('/polls/create', [PollController::class, 'create'])->name('polls.create');
+    Route::post('/polls', [PollController::class, 'store'])->name('polls.store');
+
+    Route::middleware('poll.current')->group(function (): void {
+        Route::get('/polls/{poll}', [PollController::class, 'show'])->name('polls.show');
+        Route::get('/polls/{poll}/edit', [PollController::class, 'edit'])->name('polls.edit');
+        Route::put('/polls/{poll}', [PollController::class, 'update'])->name('polls.update');
+        Route::delete('/polls/{poll}', [PollController::class, 'destroy'])->name('polls.destroy');
+
+        Route::post('/polls/{poll}/transitions/{transition}', [PollTransitionController::class, 'store'])
+            ->name('polls.transitions.store');
+
+        Route::post('/polls/{poll}/public-id', [PollPublicIdController::class, 'update'])
+            ->name('polls.public-id.update');
+
+        Route::get('/polls/{poll}/options', [PollOptionController::class, 'index'])->name('polls.options.index');
+        Route::post('/polls/{poll}/options', [PollOptionController::class, 'store'])
+            ->middleware('throttle:option-submission')
+            ->name('polls.options.store');
+        Route::put('/polls/{poll}/options/{option}', [PollOptionController::class, 'update'])
+            ->scopeBindings()
+            ->name('polls.options.update');
+        Route::delete('/polls/{poll}/options/{option}', [PollOptionController::class, 'destroy'])
+            ->scopeBindings()
+            ->name('polls.options.destroy');
+        Route::post('/polls/{poll}/options/order', [PollOptionController::class, 'reorder'])
+            ->name('polls.options.reorder');
+
+        Route::get('/polls/{poll}/invitations', [PollInvitationController::class, 'index'])
+            ->name('polls.invitations.index');
+        Route::post('/polls/{poll}/invitations', [PollInvitationController::class, 'store'])
+            ->name('polls.invitations.store');
+        Route::delete('/polls/{poll}/invitations/{invitation}', [PollInvitationController::class, 'destroy'])
+            ->scopeBindings()
+            ->name('polls.invitations.destroy');
+
+        Route::get('/polls/{poll}/results', [PollResultController::class, 'show'])->name('polls.results.show');
+        Route::get('/polls/{poll}/results/export', PollResultExportController::class)->name('polls.results.export');
+    });
+});
+
+/*
+|--------------------------------------------------------------------------
+| Participation (public link)
+|--------------------------------------------------------------------------
+|
+| Every route here binds the poll by its unguessable public identifier. Public
+| polls admit anybody holding the link; private polls resolve to the same URLs
+| but the policy reports "not found" to anyone who was not invited.
+|
+*/
+
+Route::prefix('polls/{poll:public_id}')->middleware('poll.current')->scopeBindings()->group(function (): void {
+    Route::get('/', [PublicPollController::class, 'show'])->name('poll.show');
+
+    Route::post('/participant', [ParticipantController::class, 'store'])
+        ->middleware('throttle:guest-identity')
+        ->name('poll.participant.store');
+
+    Route::post('/options', [ParticipantOptionController::class, 'store'])
+        ->middleware('throttle:option-submission')
+        ->name('poll.options.store');
+    Route::get('/options/{option}/edit', [ParticipantOptionController::class, 'edit'])->name('poll.options.edit');
+    Route::put('/options/{option}', [ParticipantOptionController::class, 'update'])
+        ->middleware('throttle:option-submission')
+        ->name('poll.options.update');
+    Route::delete('/options/{option}', [ParticipantOptionController::class, 'destroy'])->name('poll.options.destroy');
+
+    Route::get('/vote', [BallotController::class, 'create'])->name('poll.ballot.create');
+    Route::post('/vote', [BallotController::class, 'store'])
+        ->middleware('throttle:ballot-submission')
+        ->name('poll.ballot.store');
+
+    Route::get('/receipt', [BallotController::class, 'receipt'])->name('poll.receipt');
+    Route::get('/results', [PublicResultController::class, 'show'])->name('poll.results');
+});

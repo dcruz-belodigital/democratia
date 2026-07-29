@@ -1,0 +1,151 @@
+@inject('presenter', App\Support\PollCardPresenter::class)
+
+<x-layouts.app :title="$poll->title" wide>
+    <x-page-header :heading="$poll->title" :subheading="$poll->description">
+        <x-slot:actions>
+            @if ($canManage)
+                <x-button :href="route('polls.edit', $poll)" variant="secondary" size="sm">
+                    {{ __('app.actions.edit') }}
+                </x-button>
+            @endif
+            @if ($canManageOptions)
+                <x-button :href="route('polls.options.index', $poll)" variant="secondary" size="sm">
+                    {{ __('options.manage_heading') }}
+                </x-button>
+            @endif
+            @if ($canManageInvitations)
+                <x-button :href="route('polls.invitations.index', $poll)" variant="secondary" size="sm">
+                    {{ __('polls.invitations.title') }}
+                </x-button>
+            @endif
+            @if ($canSeeResults)
+                <x-button :href="route('polls.results.show', $poll)" size="sm">
+                    {{ __('results.title') }}
+                </x-button>
+            @endif
+        </x-slot:actions>
+    </x-page-header>
+
+    @unless ($poll->isOwnedBy(auth()->user()))
+        <x-alert variant="warning" class="mb-6">{{ __('admin.polls.admin_notice') }}</x-alert>
+    @endunless
+
+    <div class="grid gap-6 lg:grid-cols-3">
+        <div class="space-y-6 lg:col-span-2">
+            <x-card>
+                <div class="flex flex-wrap items-center gap-2">
+                    <x-poll-status-badge :status="$poll->status" />
+                    <x-badge>{{ $poll->visibility->label() }}</x-badge>
+                    <x-badge>{{ $poll->voting_method->label() }}</x-badge>
+                    <x-badge>{{ $poll->option_mode->label() }}</x-badge>
+                </div>
+
+                <p class="mt-4 text-sm text-muted">{{ $poll->status->description() }}</p>
+
+                @if ($label = $presenter->scheduleLabel($poll))
+                    <p class="mt-3 text-sm">{{ $label }}</p>
+                @endif
+
+                @if ($deadline = $presenter->nextDeadline($poll))
+                    <p class="mt-1 text-xs text-subtle">
+                        <span class="font-medium">{{ __('polls.card.next_deadline') }}:</span>
+                        <x-countdown :deadline="$deadline" />
+                    </p>
+                @endif
+
+                <p class="mt-3 text-xs text-subtle">
+                    {{ __('polls.schedule.timezone_note', ['timezone' => $poll->timezone]) }}
+                </p>
+            </x-card>
+
+            <x-card :title="__('polls.show.link_title')">
+                <p class="mb-3 text-sm text-muted">
+                    {{ $poll->isPublic() ? __('polls.show.link_note') : __('polls.show.link_private_note') }}
+                </p>
+
+                <x-copy-link :url="route('poll.show', $poll)" />
+
+                @if ($canRegenerateLink)
+                    <div class="mt-4">
+                        <x-confirm-form
+                            :action="route('polls.public-id.update', $poll)"
+                            :label="__('polls.show.regenerate_link')"
+                            :message="__('polls.show.regenerate_confirm')"
+                            variant="secondary"
+                        />
+                    </div>
+                @endif
+            </x-card>
+
+            @if ($transitions !== [])
+                <x-card :title="__('polls.show.lifecycle_title')">
+                    <div class="flex flex-wrap gap-2">
+                        @foreach ($transitions as $transition)
+                            <x-confirm-form
+                                :action="route('polls.transitions.store', ['poll' => $poll, 'transition' => $transition->value])"
+                                :label="$transition->label()"
+                                :message="$transition->confirmation()"
+                                :variant="$transition->isDestructive() ? 'danger' : 'secondary'"
+                            />
+                        @endforeach
+                    </div>
+                </x-card>
+            @endif
+
+            <x-card :title="__('polls.show.activity_title')">
+                @if ($poll->activityLogs->isEmpty())
+                    <x-empty-state :message="__('polls.show.activity_empty')" />
+                @else
+                    <ol class="divide-y divide-line text-sm">
+                        @foreach ($poll->activityLogs as $entry)
+                            <li class="flex flex-wrap items-baseline justify-between gap-2 py-2.5">
+                                <span>{{ $entry->event->label() }}</span>
+                                <span class="text-xs text-subtle">
+                                    {{ $entry->actor?->name ?? __('app.misc.anonymous') }}
+                                    ·
+                                    <time datetime="{{ $entry->created_at->toIso8601String() }}">
+                                        {{ $presenter->formatted($poll, Carbon\CarbonImmutable::instance($entry->created_at)) }}
+                                    </time>
+                                </span>
+                            </li>
+                        @endforeach
+                    </ol>
+                @endif
+            </x-card>
+        </div>
+
+        <div class="space-y-6">
+            <x-card :title="__('polls.show.participation_title')">
+                <dl class="space-y-3">
+                    @if ($summary['invited'] !== null)
+                        <x-stat :label="__('polls.stats.invited')" :value="$summary['invited']" />
+                    @endif
+                    <x-stat :label="__('polls.stats.participants')" :value="$summary['participants']" />
+                    <x-stat :label="__('polls.stats.ballots')" :value="$summary['ballots']" />
+                    <x-stat :label="__('polls.stats.options')" :value="$summary['options']" />
+                </dl>
+
+                <p class="mt-4 text-xs text-subtle">{{ __('polls.show.participation_note') }}</p>
+            </x-card>
+
+            @if ($poll->instructions)
+                <x-card :title="__('polls.fields.instructions')">
+                    <p class="text-sm whitespace-pre-line text-muted">{{ $poll->instructions }}</p>
+                </x-card>
+            @endif
+
+            @if ($canDelete)
+                <x-card :title="__('polls.show.danger_title')">
+                    <p class="mb-4 text-sm text-muted">{{ __('polls.show.delete_note') }}</p>
+
+                    <x-confirm-form
+                        :action="route('polls.destroy', $poll)"
+                        method="DELETE"
+                        :label="__('app.actions.delete')"
+                        :message="__('polls.show.delete_confirm')"
+                    />
+                </x-card>
+            @endif
+        </div>
+    </div>
+</x-layouts.app>

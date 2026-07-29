@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Democratia">
+    <style>
+        circle {
+            fill: #2256BB;
+            fill: oklch(48% 0.17 262);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            circle {
+                fill: #73A3FC;
+                fill: oklch(72% 0.14 262);
+            }
+        }
+    </style>
+
+    <circle cx="16" cy="16" r="14.08" fill="#2256BB" />
+</svg>
