@@ -12,7 +12,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
-#[Fillable(['subject', 'description', 'submitted_by_name', 'position'])]
+/**
+ * `submitted_by_name` is absent from the fillable list on purpose. Attribution is
+ * derived from `submitted_by_user_id`; the column survives only to name options
+ * contributed before participation required an account. See submitterName().
+ */
+#[Fillable(['subject', 'description', 'position'])]
 class PollOption extends Model
 {
     /** @use HasFactory<PollOptionFactory> */
@@ -72,5 +77,34 @@ class PollOption extends Model
         return $participant !== null
             && $this->participant_id !== null
             && $this->participant_id === $participant->getKey();
+    }
+
+    /**
+     * The name to credit this option to, or null when there is nobody to credit.
+     *
+     * The linked account wins, so renaming a profile updates every option that
+     * account ever contributed. `submitted_by_name` is only consulted for options
+     * submitted before participation required an account: for those the snapshot
+     * is the sole record of who suggested it, which is why the column survives
+     * rather than being dropped.
+     *
+     * Callers must still honour the poll's `show_option_submitter_names` setting;
+     * this method answers "who", not "may this be shown".
+     */
+    public function submitterName(): ?string
+    {
+        if ($this->submitted_by_user_id !== null) {
+            $name = $this->relationLoaded('submittedByUser')
+                ? $this->submittedByUser?->name
+                : $this->submittedByUser()->value('name');
+
+            if (is_string($name) && $name !== '') {
+                return $name;
+            }
+        }
+
+        $snapshot = (string) ($this->submitted_by_name ?? '');
+
+        return $snapshot === '' ? null : $snapshot;
     }
 }

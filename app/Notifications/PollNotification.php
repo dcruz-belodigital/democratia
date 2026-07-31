@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Notifications;
 
+use App\Enums\NotificationCategory;
 use App\Models\Poll;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -34,17 +35,46 @@ abstract class PollNotification extends Notification implements ShouldQueue
     }
 
     /**
+     * The stored payload.
+     *
+     * A **translation key and its parameters**, not rendered text, so somebody who
+     * switches language sees their whole notification history in the new one. The
+     * text is produced at read time by NotificationPresenter.
+     *
+     * `poll_id` and `poll_title` are kept alongside: the id so a category filter can
+     * work without parsing a URL, and the title because it is the one parameter that
+     * must survive the poll being deleted — a notification about a vanished poll
+     * should still be able to name it.
+     *
      * @return array<string, mixed>
      */
     public function toArray(object $notifiable): array
     {
         return [
+            'category' => $this->category()->value,
+            'key' => $this->group(),
+            'params' => $this->params(),
             'poll_id' => (int) $this->poll->getKey(),
             'poll_title' => $this->poll->title,
-            'title' => $this->title(),
-            'body' => $this->body(),
-            'action' => $this->actionLabel(),
             'url' => $this->url(),
+        ];
+    }
+
+    protected function category(): NotificationCategory
+    {
+        return NotificationCategory::Poll;
+    }
+
+    /**
+     * The parameters the title and body templates need.
+     *
+     * @return array<string, string>
+     */
+    protected function params(): array
+    {
+        return [
+            'poll' => $this->poll->title,
+            'date' => $this->formattedDeadline(),
         ];
     }
 

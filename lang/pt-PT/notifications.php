@@ -40,4 +40,52 @@ return [
         'mail_line_two' => 'Abra a votação para ver o detalhe completo.',
     ],
 
+    'title' => 'Notificações',
+    'heading' => 'Notificações',
+    'subheading' => 'Tudo o que aconteceu na sua ausência fica aqui até o ler.',
+
+    'filters' => 'Filtrar notificações',
+    'all' => 'Todas',
+    'unread' => 'Não lidas',
+    'mark_read' => 'Marcar como lida',
+    'mark_all_read' => 'Marcar tudo como lido',
+    'marked_read_one' => 'Notificação marcada como lida.',
+    'marked_all_read' => 'Todas as notificações foram marcadas como lidas.',
+    'delete' => 'Eliminar',
+    'deleted' => 'Notificação eliminada.',
+    'dismiss' => 'Descartar esta notificação',
+    'empty' => 'Não tem notificações.',
+    'empty_filtered' => 'Nenhuma notificação corresponde a este filtro.',
+    'retention_note' => 'As notificações que já leu são guardadas durante 180 dias. As não lidas são guardadas até as ler.',
+
+    /**
+     * The fallback title for a stored notification whose payload no longer carries
+     * anything renderable.
+     */
+    'unavailable' => 'Notificação',
+
+    'categories' => [
+        'poll' => 'Votações',
+        'achievement' => 'Conquistas',
+        'points' => 'Pontos',
+        'system' => 'Sistema',
+    ],
+
+    'bell' => [
+        'none' => 'Notificações',
+        'with_unread' => 'Notificações, :count não lida|Notificações, :count não lidas',
+    ],
+
+    'achievement_unlocked' => [
+        'title' => 'Conquista desbloqueada',
+        'body' => 'Desbloqueou «:achievement» e ganhou :points pontos.',
+        'action' => 'Ver as suas conquistas',
+    ],
+
+    'daily_reward_claimed' => [
+        'title' => 'Recompensa diária resgatada',
+        'body' => 'Dia :day da sua sequência. Ganhou :points pontos.',
+        'action' => 'Ir para o painel',
+    ],
+
 ];

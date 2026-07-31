@@ -148,6 +148,30 @@
     --font-sans:
         'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+
+    /*
+    | One full eased turn, for a refresh somebody asked for.
+    |
+    | A single rotation rather than `animate-spin`. A continuous linear spin is a claim
+    | that work is still happening, so it has to be cut off the moment the response
+    | lands — usually mid-turn, which reads as a glitch rather than as feedback. This
+    | one starts and finishes on its own: a fast response still gets a whole turn, and a
+    | slow one is reported by the button being disabled rather than by the icon.
+    |
+    | Eased in and out, because a rotation at constant speed looks mechanical where this
+    | is meant to acknowledge a press.
+    */
+    --animate-refresh-turn: refresh-turn 600ms cubic-bezier(0.4, 0, 0.2, 1);
+
+    @keyframes refresh-turn {
+        from {
+            rotate: 0deg;
+        }
+
+        to {
+            rotate: 360deg;
+        }
+    }
 }
 
 /*
@@ -413,6 +437,256 @@
     .is-drop-target {
         border-color: var(--accent);
         background-color: var(--accent-soft);
+    }
+}
+
+/*
+|--------------------------------------------------------------------------
+| Dialogs
+|--------------------------------------------------------------------------
+|
+| Tailwind's preflight zeroes the margin on every element, and a modal `<dialog>`
+| relies on the user agent's `margin: auto` to centre itself in the viewport. Without
+| this, every dialog opens pinned to the top-left corner.
+|
+| Restored here rather than as a utility class on each dialog, so a new one is centred
+| by default instead of only when somebody remembers.
+*/
+dialog:modal {
+    margin: auto;
+}
+
+/* The backdrop is part of the dialog, not the page, so it is styled here too. */
+dialog::backdrop {
+    background-color: rgb(0 0 0 / 50%);
+}
+
+/*
+|--------------------------------------------------------------------------
+| The achievement tree
+|--------------------------------------------------------------------------
+|
+| A dependency graph drawn with borders on a nested list. The markup stays an
+| ordinary <ul>/<li> hierarchy — a canvas would put the whole thing out of reach of
+| a screen reader, and the brief rules that out. The connectors here are pure
+| decoration over structure that already reads correctly without them.
+|
+| The panel is dark in both themes on purpose. This is a trophy case, and the
+| framed-tile look it borrows depends on tiles being lighter than what surrounds
+| them. Everything inside carries its own foreground colours rather than inheriting
+| the page's, so it does not go unreadable when the rest of the page is light.
+|
+| The look is *inspired by* the framed-tile advancement screens common to this genre.
+| Nothing here uses anybody else's artwork, item names or fonts: the frames are CSS
+| borders and clip paths, and the glyphs are the application's own icon set.
+*/
+.achievement-tree {
+    --tile: 3.5rem;
+    --gap-x: 2.75rem;
+    /* Enough that neighbouring tiles read as separate objects rather than one column of
+       touching squares — which is all it takes now that no tile paints a ring outside
+       its own border. This is also the overhang each trunk segment needs to reach the
+       next one, so changing it keeps the wires joined on its own. */
+    --gap-y: 0.5rem;
+    --wire: color-mix(in oklab, #cbd5e1 45%, transparent);
+
+    color: #e8eaed;
+    background-color: #1b1d21;
+    /* A quiet mottling, so the panel does not read as a flat rectangle. Two offset
+       gradients rather than an image: no request, and it scales to any size. */
+    background-image:
+        radial-gradient(circle at 20% 25%, rgb(255 255 255 / 4%) 0 1px, transparent 1px),
+        radial-gradient(circle at 70% 65%, rgb(255 255 255 / 3%) 0 1px, transparent 1px),
+        linear-gradient(160deg, rgb(255 255 255 / 3%), transparent 60%);
+    background-size: 22px 22px, 34px 34px, 100% 100%;
+}
+
+/* Each level steps to the right; the list itself carries no bullets or indent. */
+.achievement-tree ul {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-y);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.achievement-tree li {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+/*
+| Children sit in a column to the right of their parent, wired back to it.
+|
+| One fork is three parts: a stub out of the parent, a vertical trunk standing in the
+| middle of the gap, and a stub into each child. The trunk stands at the *midpoint*
+| rather than against the parent's edge, so a parent with several children reads as a
+| wire that leaves the tile and then branches — not as a bracket welded to its side.
+*/
+.achievement-tree li > ul {
+    position: relative;
+    margin-left: var(--gap-x);
+}
+
+/*
+| The stub leaving the parent, from its right edge to the trunk.
+|
+| Drawn on the child list, not on the parent's own `li`: an `li` in the middle of the
+| graph is both a parent and a child, and would otherwise need one pseudo-element to
+| play both parts at once.
+|
+| `align-items: center` on the `li` puts the tile and this list on a single centre
+| line, so 50% of the list is exactly the tile's centre. Nothing is measured, and it
+| stays true when one branch of the subtree grows taller than the rest.
+*/
+.achievement-tree li > ul::before {
+    position: absolute;
+    top: 50%;
+    left: calc(var(--gap-x) * -1);
+    width: calc(var(--gap-x) * 0.5);
+    height: 2px;
+    margin-top: -1px;
+    content: '';
+    background-color: var(--wire);
+}
+
+/* The stub arriving at a child, from the trunk to its left edge. */
+.achievement-tree li > ul > li::before {
+    position: absolute;
+    top: 50%;
+    left: calc(var(--gap-x) * -0.5);
+    width: calc(var(--gap-x) * 0.5);
+    height: 2px;
+    margin-top: -1px;
+    content: '';
+    background-color: var(--wire);
+}
+
+/*
+| The trunk joining a group of siblings, from the first child's centre to the last.
+|
+| Each sibling draws its own segment, so every segment but the last has to reach
+| `--gap-y` past its own box to meet the next one. Without that overhang the trunk is
+| interrupted at every sibling boundary, and a parent with two children looks like two
+| unconnected brackets instead of one fork.
+*/
+.achievement-tree li > ul > li::after {
+    position: absolute;
+    left: calc(var(--gap-x) * -0.5);
+    width: 2px;
+    content: '';
+    background-color: var(--wire);
+}
+
+.achievement-tree li > ul > li:first-child::after {
+    top: 50%;
+    bottom: calc(var(--gap-y) * -1);
+}
+
+.achievement-tree li > ul > li:not(:first-child):not(:last-child)::after {
+    top: 0;
+    bottom: calc(var(--gap-y) * -1);
+}
+
+.achievement-tree li > ul > li:last-child::after {
+    top: 0;
+    bottom: 50%;
+}
+
+/* A lone child is a straight line: the two stubs meet, and no trunk is needed. Last,
+   so it wins over the first/last rules that also match an only child. */
+.achievement-tree li > ul > li:only-child::after {
+    content: none;
+}
+
+/*
+| The tiles themselves.
+|
+| Every tile is the same rounded square, and the tier it belongs to is carried by the
+| colour of its frame alone.
+|
+| Two richer treatments were tried and both failed in place. Cutting the corners with
+| `clip-path` sliced through the border, because the clip is applied after the border is
+| painted. Adding a second concentric ring with `box-shadow` read as a stray extra
+| border rather than as a tier — an artifact to explain away, not a signal — and it
+| also spilled into the gap and made neighbouring tiles touch. The tier is a minor
+| distinction and now looks like one; the panel below the tree names it in words.
+*/
+.achievement-tile {
+    display: inline-flex;
+    width: var(--tile);
+    height: var(--tile);
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #6b7280;
+    border-radius: 0.5rem;
+    background-color: #3f4247;
+}
+
+/* A cumulative achievement — one that counts up to a target — carries a brighter frame. */
+.achievement-tile[data-tier='milestone'] {
+    border-color: #9ca3af;
+}
+
+/* The rare one: a gold frame, which is as loud as this gets without an image. */
+.achievement-tile[data-tier='special'] {
+    border-color: #d9bd6a;
+}
+
+/*
+| State, layered on top of tier. Unlocked lights up; locked recedes. Never colour
+| alone — every tile also states its condition in its accessible name, and the list
+| below the tree repeats all of it in words.
+*/
+.achievement-tile[data-state='unlocked'] {
+    border-color: #86c06c;
+    background-color: #4a5b42;
+    color: #e9f5e2;
+}
+
+.achievement-tile[data-state='in_progress'] {
+    border-color: #d9a94a;
+    background-color: #4f4632;
+    color: #fbf1dc;
+}
+
+.achievement-tile[data-state='available'] {
+    color: #e5e7eb;
+}
+
+.achievement-tile[data-state='locked'] {
+    border-style: dashed;
+    color: #9095a0;
+    opacity: 0.55;
+}
+
+/* The progress sliver along the bottom of a tile part-way to its target. */
+.achievement-tile-progress {
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    left: 3px;
+    height: 3px;
+    overflow: hidden;
+    border-radius: 999px;
+    background-color: rgb(0 0 0 / 45%);
+}
+
+.achievement-tile-progress > span {
+    display: block;
+    height: 100%;
+    background-color: #d9a94a;
+}
+
+@media (max-width: 40rem) {
+    /* On a narrow screen the columns stop stepping sideways and the wires go with
+       them: a horizontal graph that scrolls two ways is worse than a plain list. */
+    .achievement-tree {
+        --gap-x: 1.25rem;
+        --tile: 3rem;
     }
 }
 

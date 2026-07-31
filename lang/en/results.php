@@ -17,13 +17,13 @@ return [
         'single' => 'Winner',
         'tied' => 'Tied winners',
         'tie_note' => 'These options are genuinely tied. Democratia does not break real ties at random.',
-        'none' => 'No ballots were submitted, so there is no result.',
+        'none' => 'No votes were submitted, so there is no result.',
     ],
 
     'summary' => [
         'invited' => 'People invited',
         'participants' => 'Identified participants',
-        'ballots' => 'Ballots submitted',
+        'ballots' => 'Votes submitted',
         'options' => 'Options',
         'method' => 'Voting method',
         'anonymous' => 'This poll is anonymous: totals are shown without identifying who voted how.',
@@ -35,14 +35,14 @@ return [
         'option' => 'Option',
         'points' => 'Borda points',
         'approvals' => 'Approvals',
-        'percentage' => 'Share of ballots',
+        'percentage' => 'Share of votes',
         'distribution' => 'Positions received',
         'tied' => 'Tied',
     ],
 
     'distribution' => [
         'heading' => 'Ranking distribution',
-        'help' => 'How many ballots placed each option at each position.',
+        'help' => 'How many votes placed each option at each position.',
         'position' => 'Position :position',
         'first_places' => 'First places',
     ],
@@ -58,7 +58,7 @@ return [
         'heading' => 'Who took part',
         'voted' => 'Voted',
         'not_voted' => 'Did not vote',
-        'guest' => 'Guest',
+        'legacy_guest' => 'Legacy guest',
     ],
 
     'export' => [
@@ -70,14 +70,14 @@ return [
             'description' => 'description',
             'score' => 'score',
             'approvals' => 'approvals',
-            'percentage' => 'percentage_of_ballots',
+            'percentage' => 'percentage_of_votes',
             'tied' => 'tied',
             'first_places' => 'first_places',
         ],
         'meta' => [
             'poll' => 'poll',
             'method' => 'voting_method',
-            'ballots' => 'ballots_submitted',
+            'ballots' => 'votes_submitted',
             'participants' => 'identified_participants',
             'invited' => 'invited',
             'published_at' => 'results_published_at',

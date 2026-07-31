@@ -22,8 +22,7 @@ still change it.
 It contains **no totals of any kind**. Not a leaderboard, not a count, not a hidden element to be
 revealed later. If results have not been published, the receipt says so and offers no link to them.
 
-You can return to it at any time. Registered participants find it through their dashboard; guests
-through the poll link in the same browser.
+You can return to it at any time, through your dashboard or the poll itself.
 
 ## Changing your ballot
 
@@ -46,11 +45,11 @@ outcome is the same as clicking once.
 
 ## Who may vote
 
-- **Public poll.** Anyone with the link, once they have given a display name.
+- **Public poll.** Anyone with the link, signed in, with a confirmed email address.
 - **Private poll.** Only invited people, signed in, with a confirmed email address.
 
-A registered participant needs a confirmed email address to vote. Public guests do not, because they
-never registered — see [Guest participation](/docs/guest-participation).
+Reading a public poll needs no account; voting in one does. See
+[Accounts and participation](/docs/accounts-and-participation).
 
 The poll owner may vote in their own poll. Their ballot is one ballot like any other, and it gives them
 no early sight of the result.

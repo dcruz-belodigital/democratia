@@ -20,7 +20,8 @@
         value="{{ $value }}"
         @checked($checked)
         {{ $attributes->except(['id', 'class'])->merge([
-            'class' => 'mt-0.5 size-4 shrink-0 rounded border-line-strong text-accent',
+            'class' => 'mt-0.5 size-5 shrink-0 rounded border-line-strong text-accent '
+                .'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
         ]) }}
     >
     <div class="space-y-1">

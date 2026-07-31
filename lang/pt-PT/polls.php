@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 return [
 
-    'index' => [
-        'title' => 'Votações',
-        'heading' => 'Votações',
-        'subheading' => 'Tudo o que criou, para onde foi convidado ou onde participou.',
-        'empty' => 'Ainda não tem votações.',
-        'empty_action' => 'Criar a primeira votação',
+    'public' => [
+        'title' => 'Votações públicas',
+        'heading' => 'Votações públicas',
+        'subheading' => 'Votações abertas à consulta de qualquer pessoa. Inicie sessão para participar numa delas.',
+        'search_placeholder' => 'Pesquisar por título',
+        'empty' => 'Não há votações listadas publicamente neste momento.',
+        'empty_filtered' => 'Nenhuma votação pública corresponde a estes filtros.',
+        'directory_note' => 'Este diretório lista apenas votações que o organizador decidiu divulgar. As votações públicas partilhadas apenas por ligação podem ser consultadas mas não aparecem aqui, e as votações privadas nunca aparecem.',
     ],
 
     'create' => [
@@ -33,6 +35,7 @@ return [
         'title' => 'Gerir votação',
         'activity_title' => 'Atividade',
         'activity_empty' => 'Ainda não aconteceu nada.',
+        'status_title' => 'Fase',
         'participation_title' => 'Participação',
         'participation_note' => 'Os totais por opção permanecem ocultos até os resultados serem publicados — inclusive para você.',
         'lifecycle_title' => 'Ciclo de vida',
@@ -56,6 +59,8 @@ return [
         'instructions' => 'Instruções para os participantes',
         'instructions_help' => 'Orientações opcionais mostradas nos ecrãs de opções e de votação.',
         'visibility' => 'Quem pode participar',
+        'is_discoverable' => 'Listar esta votação no diretório público',
+        'is_discoverable_help' => 'Qualquer pessoa poderá encontrá-la ao navegar. Deixe desativado para partilhar apenas por ligação — continua acessível a quem receber a ligação, mas não é divulgada em nenhum lado.',
         'voting_method' => 'Como se vota',
         'option_mode' => 'Quem acrescenta as opções',
         'approval_selection_limit' => 'Número máximo de opções que um participante pode aprovar',
@@ -92,16 +97,62 @@ return [
         'behaviour_help' => 'Controlam o que os participantes podem alterar depois de já terem participado.',
     ],
 
+    'roles' => [
+        'owner' => 'É sua',
+        'invited' => 'Foi convidado',
+        'participant' => 'Participou',
+    ],
+
+    'participation' => [
+        'needs_vote' => 'Falta o seu voto',
+        'voted' => 'Já votou',
+        'not_started' => 'Não iniciada',
+        'completed' => 'Concluída',
+    ],
+
+    'review' => [
+        'heading' => 'Rever antes de publicar',
+        'subheading' => 'Mais ninguém consegue chegar a esta votação. Confirme que diz o que pretendia e publique.',
+        'collection' => 'Recolha de opções',
+        'voting' => 'Votação',
+        'between' => 'De :from até :to',
+        'listed' => 'listada no diretório público',
+        'link_only' => 'partilhada apenas por ligação, não listada',
+        'options_open' => 'Os participantes podem sugerir opções enquanto a recolha estiver aberta.',
+        'options_owner_only' => 'Só você acrescenta opções. Os participantes votam na lista que escrever.',
+        'ranking_all' => 'Quem vota tem de ordenar todas as opções, da melhor para a pior.',
+        'approval_limit' => 'Quem vota pode aprovar até :count opção.|Quem vota pode aprovar até :count opções.',
+        'ballot_edits_allowed' => 'Quem vota pode alterar o boletim até ao encerramento.',
+        'ballot_edits_refused' => 'O boletim é definitivo depois de submetido.',
+        'results_anonymous' => 'Os resultados mostram apenas totais, nunca quem escolheu o quê.',
+        'results_named' => 'Os resultados também indicam quem participou e se votou — nunca como votou.',
+        'submitters_shown' => 'As opções sugeridas são atribuídas a quem as propôs.',
+        'submitters_hidden' => 'As opções sugeridas são apresentadas sem autor.',
+        'results_automatic' => 'Os resultados são publicados automaticamente quando a votação encerra.',
+        'results_manual' => 'Publica os resultados você mesmo, quando estiver pronto.',
+        'needs_options_owner' => 'Acrescente pelo menos :count opção antes de a votação poder começar. Tem :current.|Acrescente pelo menos :count opções antes de a votação poder começar. Tem :current.',
+        'needs_options_participants' => 'A votação precisa de pelo menos :count opção, e tem :current. Os participantes podem sugeri-las durante a recolha.|A votação precisa de pelo menos :count opções, e tem :current. Os participantes podem sugeri-las durante a recolha.',
+    ],
+
+    'list' => [
+        'poll' => 'Votação',
+        'stage' => 'Fase',
+        'you' => 'Você',
+        'action' => 'Ação',
+    ],
+
     'card' => [
         'owner' => 'Esta votação é sua',
         'participant' => 'Foi convidado',
         'voted' => 'Já votou',
         'next_deadline' => 'Próximo prazo',
         'no_deadline' => 'Sem prazo previsto',
+        'owned_by_you' => 'Esta votação é organizada por você',
+        'run_by' => 'Organizada por :name',
         'action_publish' => 'Rever e publicar',
         'action_add_options' => 'Acrescentar opções',
         'action_vote' => 'Votar agora',
-        'action_edit_ballot' => 'Alterar o boletim de voto',
+        'action_edit_ballot' => 'Alterar voto',
         'action_view_results' => 'Ver resultados',
         'action_manage' => 'Gerir',
         'action_open' => 'Abrir',
@@ -202,6 +253,14 @@ return [
 
     'timezones' => [
         'label' => 'Fuso horário',
+    ],
+
+    'pin' => [
+        'pin' => 'Fixar no topo',
+        'unpin' => 'Desafixar',
+        'pinned' => '«:title» está fixada no topo das suas votações.',
+        'unpinned' => '«:title» já não está fixada.',
+        'label' => 'Fixada',
     ],
 
 ];

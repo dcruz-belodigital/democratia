@@ -30,6 +30,7 @@ use Illuminate\Support\Str;
     'description',
     'instructions',
     'visibility',
+    'is_discoverable',
     'option_mode',
     'voting_method',
     'approval_selection_limit',
@@ -55,6 +56,7 @@ class Poll extends Model
      */
     protected $attributes = [
         'status' => PollStatus::Draft->value,
+        'is_discoverable' => false,
         'publish_results_automatically' => true,
         'allow_ballot_edits' => true,
         'allow_participant_option_edits' => true,
@@ -69,6 +71,7 @@ class Poll extends Model
     {
         return [
             'visibility' => PollVisibility::class,
+            'is_discoverable' => 'boolean',
             'status' => PollStatus::class,
             'option_mode' => PollOptionMode::class,
             'voting_method' => VotingMethod::class,
@@ -104,6 +107,17 @@ class Poll extends Model
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_id');
+    }
+
+    /**
+     * Pins on this poll, across every account. Read only as an existence check scoped
+     * to one reader — see RelevantPollsQuery.
+     *
+     * @return HasMany<PollPin, $this>
+     */
+    public function pins(): HasMany
+    {
+        return $this->hasMany(PollPin::class);
     }
 
     /** @return HasMany<PollOption, $this> */
@@ -149,6 +163,18 @@ class Poll extends Model
     public function isPublic(): bool
     {
         return $this->visibility->isPublic();
+    }
+
+    /**
+     * Whether this poll may appear in the public directory. Visibility alone is
+     * not enough: a public poll is readable by anyone holding its link, but it is
+     * advertised only if its owner asked for that.
+     */
+    public function isPubliclyListed(): bool
+    {
+        return $this->is_discoverable
+            && $this->isPublic()
+            && in_array($this->status->value, PollStatus::participantVisibleValues(), true);
     }
 
     public function isPrivate(): bool
@@ -277,6 +303,68 @@ class Poll extends Model
         return $query->whereBelongsTo($user, 'owner');
     }
 
+    /**
+     * The polls the public directory may list.
+     *
+     * All three conditions are required and none of them implies another. Public
+     * visibility says anyone holding the link may read the poll; discoverable says
+     * the owner asked for it to be advertised; and a draft is nobody's business but
+     * its owner's even once both of the others are true.
+     */
+    #[Scope]
+    protected function publiclyListed(Builder $query): Builder
+    {
+        return $query->where('is_discoverable', true)
+            ->where('visibility', PollVisibility::Public->value)
+            ->participantVisible();
+    }
+
+    /**
+     * Orders by the deadline that currently matters, which is not one column: a
+     * poll collecting options is waiting on its collection close, everything else
+     * is measured against the close of voting.
+     *
+     * Written as one expression rather than a PHP sort so it composes with
+     * pagination — sorting a single page would order that page, not the list.
+     */
+    #[Scope]
+    protected function orderByRelevantDeadline(Builder $query, string $direction = 'asc'): Builder
+    {
+        $direction = strtolower($direction) === 'desc' ? 'desc' : 'asc';
+
+        return $query->orderByRaw(
+            "CASE WHEN status = ? THEN options_close_at ELSE voting_close_at END {$direction}",
+            [PollStatus::CollectingOptions->value],
+        );
+    }
+
+    /**
+     * Orders by where a poll sits in its lifecycle rather than by the alphabetical
+     * accident of its stored status, so "collecting options" precedes "voting".
+     */
+    #[Scope]
+    protected function orderByLifecycle(Builder $query): Builder
+    {
+        $order = [
+            PollStatus::Voting,
+            PollStatus::CollectingOptions,
+            PollStatus::Draft,
+            PollStatus::Closed,
+            PollStatus::ResultsPublished,
+            PollStatus::Cancelled,
+        ];
+
+        $cases = [];
+        $bindings = [];
+
+        foreach ($order as $position => $status) {
+            $cases[] = 'WHEN status = ? THEN '.$position;
+            $bindings[] = $status->value;
+        }
+
+        return $query->orderByRaw('CASE '.implode(' ', $cases).' ELSE '.count($order).' END', $bindings);
+    }
+
     #[Scope]
     protected function withStatus(Builder $query, PollStatus ...$statuses): Builder
     {
@@ -305,6 +393,19 @@ class Poll extends Model
     protected function participatedInBy(Builder $query, User $user): Builder
     {
         return $query->whereHas('participants', fn (Builder $query) => $query->whereBelongsTo($user));
+    }
+
+    /**
+     * Polls that are open for voting and have no ballot from this person yet: the
+     * only state that represents an outstanding request of them.
+     */
+    #[Scope]
+    protected function needingBallotFrom(Builder $query, User $user): Builder
+    {
+        return $query->where('status', PollStatus::Voting->value)
+            ->whereDoesntHave('participants', fn (Builder $nested) => $nested
+                ->whereBelongsTo($user)
+                ->whereHas('ballot'));
     }
 
     /**

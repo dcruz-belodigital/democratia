@@ -21,8 +21,8 @@ return [
         'unverified' => 'Unconfirmed addresses',
         'polls' => 'Polls',
         'participants' => 'Participants',
-        'guests' => 'of which guests',
-        'ballots' => 'Ballots cast',
+        'legacy_guests' => 'of which pre-account guests',
+        'ballots' => 'Votes cast',
     ],
 
     'users' => [
@@ -64,13 +64,18 @@ return [
         'email_verified' => ':name\'s address is now confirmed.',
 
         'danger_section' => 'Delete account',
-        'delete_help' => 'Only an account that owns no polls and has taken part in none can be deleted. Anything else would orphan a poll or destroy a ballot, and the database refuses it.',
+        'delete_help' => 'Only an account that owns no polls and has taken part in none can be deleted. Anything else would orphan a poll or destroy a vote, and the database refuses it.',
         'delete_submit' => 'Delete account',
         'delete_confirm' => 'This account will be deleted permanently. Continue?',
         'deleted' => ':name\'s account was deleted.',
     ],
 
     'polls' => [
+        'title' => 'All polls',
+        'heading' => 'All polls',
+        'subheading' => 'Every poll on this platform, whoever owns it.',
+        'search_placeholder' => 'Search by title',
+        'empty' => 'There are no polls on this platform yet.',
         'all_scope' => 'Everything on this platform',
         'admin_notice' => 'You are seeing this poll as an administrator, not as its owner.',
     ],

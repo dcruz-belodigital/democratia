@@ -20,13 +20,13 @@ written to the application log with the administrator who made it.
 Registration is open to anyone, and always creates a member. Passwords are hashed by the framework and never stored or logged in any
 recoverable form. Changing your password requires your current one.
 
-**A confirmed email address is required** to create or manage a poll, and to vote as a registered
-participant. Until you confirm, you can sign in and see a banner asking you to. Public guests are
-unaffected — they never register.
+**A confirmed email address is required** to create or manage a poll and to vote. Until you confirm, you
+can sign in and see a banner asking you to. Reading a public poll is unaffected: no account is needed for
+that at all.
 
 Failed sign-ins are throttled per email address and per IP address, with a clear message telling you how
-long to wait. The same applies to registration, password resets, joining a poll as a guest, submitting an
-option, submitting a ballot and searching for people to invite.
+long to wait. The same applies to registration, password resets, submitting an option, submitting a
+ballot and searching for people to invite.
 
 Your session identifier is regenerated when you sign in and again when you sign out, so a session
 identifier obtained before you signed in cannot be used afterwards.
@@ -49,7 +49,11 @@ option, managing invitations, taking part, submitting or editing a ballot, viewi
 results, regenerating the link and every lifecycle transition.
 
 The rules account for the owner, an administrator, an invited participant, a signed-in stranger, a
-public guest, the poll's phase, its access mode and whether results are published.
+visitor with no account, the poll's phase, its access mode and whether results are published.
+
+Where the line falls is visible in the code: the two checks that answer "may this be read" accept a
+nullable user, and every other check requires a real one — so the Gate refuses a visitor without an
+account before the rule is even evaluated.
 
 **A hidden button is not a control.** Buttons are hidden to keep the interface clean; the server refuses
 the action regardless. The whole authorization matrix is tested directly rather than through the
@@ -92,11 +96,12 @@ when. Drafts behave the same way.
 
 ## What is stored about you
 
-**If you have an account:** name, email address, hashed password, language and theme preference, and
-which polls you own, were invited to and took part in.
+**If you have an account:** name, email address, hashed password, language, theme, layout and
+leaderboard preferences, your points ledger, and which polls you own, were invited to and took part in.
 
-**If you are a guest:** the display name you chose, and a SHA-256 hash of a random token. That is all.
-No email address. No IP address. No fingerprint. No user agent.
+**If you took part before accounts were required:** the display name you chose, and a SHA-256 hash of a
+random token whose plaintext no longer exists. That is all. No email address. No IP address. No
+fingerprint. No user agent.
 
 Democratia does **not** fingerprint browsers, and does not use IP addresses to identify participants.
 
@@ -110,14 +115,18 @@ and cannot change it. Deleting it would let an organiser change a result by remo
 
 **Cancelling a poll keeps everything.** Only a draft can be deleted, and a draft cannot have ballots.
 
-**Activity logs** record who did what and when, plus identifiers and counts. They never contain guest
-tokens, ballot contents or option totals.
+**Activity logs** record who did what and when, plus identifiers and counts. They never contain
+participant tokens, ballot contents or option totals.
 
-**Logs never contain** a raw guest token or any vote total before publication.
+**The points ledger is append-only.** Points that stop being valid are reversed with a matching negative
+entry rather than deleted, so a balance always adds up. The internal note recording why a reversal
+happened is never shown publicly.
+
+**Logs never contain** a raw participant token or any vote total before publication.
 
 **Account deletion is not implemented**, and this is an honest gap rather than an oversight. Owning a poll
 or having participated blocks deletion at the database level, by design. Supporting it properly needs an
-anonymisation policy — replace the name, keep the ballot — and that is a decision this version has not
+anonymisation policy — replace the name, keep the ballot — and that is a decision this release has not
 made.
 
 ## Content safety

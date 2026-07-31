@@ -8,7 +8,7 @@
     $groups = $sections ?? collect(['' => $pages]);
 @endphp
 
-<x-layouts.app :title="$page->title.' — '.$collection->label()" wide>
+<x-layouts.app :title="$page->displayTitle().' — '.$collection->label()" wide>
     <div class="lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-10">
         {{-- Sidebar --}}
         <div class="mb-8 lg:mb-0">
@@ -49,7 +49,7 @@
                             <ul class="space-y-0.5">
                                 @foreach ($sectionPages as $link)
                                     @php $isCurrent = $link->slug === $page->slug; @endphp
-                                    <li data-nav-item data-nav-title="{{ Str::lower($link->title) }}">
+                                    <li data-nav-item data-nav-title="{{ Str::lower($link->displayTitle()) }}">
                                         <a
                                             href="{{ route($collection->pageRoute(), $link->slug) }}"
                                             @if ($isCurrent) aria-current="page" @endif
@@ -59,7 +59,7 @@
                                                 'text-muted hover:bg-sunken hover:text-ink' => ! $isCurrent,
                                             ])
                                         >
-                                            {{ $link->title }}
+                                            {{ $link->displayTitle() }}
                                         </a>
                                     </li>
                                 @endforeach
@@ -95,7 +95,7 @@
                         <p class="text-xs font-semibold tracking-wide text-accent uppercase">{{ $page->section }}</p>
                     @endif
 
-                    <h1 class="mt-1 text-3xl font-semibold tracking-tight">{{ $page->title }}</h1>
+                    <h1 class="mt-1 text-3xl font-semibold tracking-tight">{{ $page->displayTitle() }}</h1>
 
                     @if ($page->summary)
                         <p class="mt-3 max-w-2xl text-base text-muted">{{ $page->summary }}</p>
@@ -121,7 +121,7 @@
                                 class="rounded-lg border border-line bg-raised p-4 hover:bg-sunken"
                             >
                                 <span class="block text-xs text-muted">{{ __('docs.nav.previous') }}</span>
-                                <span class="mt-0.5 block font-medium">{{ $previous->title }}</span>
+                                <span class="mt-0.5 block font-medium">{{ $previous->displayTitle() }}</span>
                             </a>
                         @else
                             <span></span>
@@ -134,7 +134,7 @@
                                 class="rounded-lg border border-line bg-raised p-4 text-right hover:bg-sunken sm:col-start-2"
                             >
                                 <span class="block text-xs text-muted">{{ __('docs.nav.next') }}</span>
-                                <span class="mt-0.5 block font-medium">{{ $next->title }}</span>
+                                <span class="mt-0.5 block font-medium">{{ $next->displayTitle() }}</span>
                             </a>
                         @endif
                     </nav>

@@ -41,9 +41,15 @@ You can add options yourself in either mode, including while the poll is still a
 
 ## Access
 
-- **Public** — the poll gets an unguessable link. Anyone holding it can take part without an account.
-- **Private** — only the registered people you invite can see it. See
+- **Public** — anyone can read the poll, and anyone with a confirmed account can take part.
+- **Private** — only the people you invite can see it or take part. See
   [Private polls and invitations](/docs/private-polls).
+
+**List this poll in the public directory** appears for public polls only, and is a second, narrower
+question than visibility. Leave it off and the poll is shared by link alone: readable by whoever you send
+the link to, but not advertised anywhere. Turn it on and it appears in [the public
+directory](/polls) for anyone to find. A private poll is never listed, whatever else is set — see
+[Browsing and finding polls](/docs/browsing-polls).
 
 For a private poll, search for people by name or email address and select them. They are notified as
 soon as you save.
@@ -91,7 +97,7 @@ and, when ready, **publish**. Publishing moves the poll to collecting options an
 | --- | --- | --- | --- |
 | Title, description, instructions | yes | yes | yes |
 | Voting method | yes | yes, until the first ballot | no |
-| Access and invitations | yes | yes | yes, invitations only |
+| Access, discoverability and invitations | yes | yes | yes, invitations only |
 | Schedule | yes | yes | only the closing date |
 | Options | yes | yes | no |
 | Participation rules | yes | yes | yes |

@@ -11,7 +11,6 @@ use App\Http\Requests\Polls\UpdatePollRequest;
 use App\Models\Poll;
 use App\Models\PollInvitation;
 use App\Models\User;
-use App\Queries\Polls\PollIndexQuery;
 use App\Queries\Polls\PollParticipationSummary;
 use App\Support\PollTransitionOptions;
 use Illuminate\Http\RedirectResponse;
@@ -23,21 +22,6 @@ use Illuminate\View\View;
 
 class PollController
 {
-    public function index(Request $request, PollIndexQuery $polls): View
-    {
-        Gate::authorize('viewAny', Poll::class);
-
-        return view('polls.index', [
-            'polls' => $polls->paginate($request->user(), [
-                'scope' => $request->query('scope'),
-                'status' => $request->query('status'),
-                'method' => $request->query('method'),
-                'visibility' => $request->query('visibility'),
-                'term' => $request->query('term'),
-            ]),
-        ]);
-    }
-
     public function create(Request $request): View
     {
         Gate::authorize('create', Poll::class);
@@ -123,7 +107,7 @@ class PollController
         });
 
         return redirect()
-            ->route('polls.index')
+            ->route('dashboard')
             ->with('status', __('polls.show.deleted'));
     }
 

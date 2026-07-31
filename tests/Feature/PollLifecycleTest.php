@@ -41,6 +41,61 @@ it('publishes a draft', function () {
         ->and($poll->published_at)->not->toBeNull();
 });
 
+it('reviews a draft in sentences before it can be published', function () {
+    $owner = verifiedUser();
+    $poll = Poll::factory()->forOwner($owner)->draft()->approval(2)->create([
+        'is_discoverable' => true,
+        'allow_ballot_edits' => false,
+        'anonymous_results' => true,
+    ]);
+    optionsFor($poll, ['Alpha', 'Beta']);
+
+    $this->actingAs($owner)
+        ->get(route('polls.show', $poll))
+        ->assertSuccessful()
+        ->assertSee(__('polls.review.heading'))
+        // Read back as consequences, not as field names.
+        ->assertSee(__('polls.review.listed'))
+        ->assertSee(trans_choice('polls.review.approval_limit', 2, ['count' => 2]))
+        ->assertSee(__('polls.review.ballot_edits_refused'))
+        ->assertSee(__('polls.review.results_anonymous'))
+        ->assertDontSee(__('polls.review.ballot_edits_allowed'));
+});
+
+it('warns on the draft page when a poll cannot yet reach a vote', function () {
+    $owner = verifiedUser();
+    $poll = Poll::factory()->forOwner($owner)->draft()->create();
+
+    // The condition that would otherwise only surface as an error after clicking.
+    $this->actingAs($owner)
+        ->get(route('polls.show', $poll))
+        ->assertSuccessful()
+        ->assertSee(trans_choice('polls.review.needs_options_owner', $poll->minimumOptions(), [
+            'count' => $poll->minimumOptions(),
+            'current' => 0,
+        ]));
+
+    optionsFor($poll, ['Alpha', 'Beta']);
+
+    $this->actingAs($owner)
+        ->get(route('polls.show', $poll))
+        ->assertSuccessful()
+        ->assertDontSee(trans_choice('polls.review.needs_options_owner', $poll->minimumOptions(), [
+            'count' => $poll->minimumOptions(),
+            'current' => 2,
+        ]));
+});
+
+it('drops the review summary once the poll is published', function () {
+    $owner = verifiedUser();
+    $poll = Poll::factory()->forOwner($owner)->collectingOptions()->create();
+
+    $this->actingAs($owner)
+        ->get(route('polls.show', $poll))
+        ->assertSuccessful()
+        ->assertDontSee(__('polls.review.heading'));
+});
+
 it('refuses a transition that the current phase does not allow', function () {
     $owner = verifiedUser();
     $poll = Poll::factory()->forOwner($owner)->draft()->create();
@@ -266,7 +321,7 @@ it('deletes a draft but never a published poll', function () {
 
     $this->actingAs($owner)
         ->delete(route('polls.destroy', $draft))
-        ->assertRedirect(route('polls.index'));
+        ->assertRedirect(route('dashboard'));
 
     expect(Poll::whereKey($draft->getKey())->exists())->toBeFalse();
 

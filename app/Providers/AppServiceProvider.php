@@ -63,7 +63,9 @@ class AppServiceProvider extends ServiceProvider
         View::composer([
             'components.layouts.app',
             'components.layouts.auth',
-            'components.preferences-form',
+            'components.preferences.theme',
+            'components.visitor-preferences-menu',
+            'profile.edit',
         ], function (ViewContract $view): void {
             $view->with('themePreference', $this->app->make(ThemeResolver::class)->resolve(request()));
         });
@@ -91,17 +93,29 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(3)->by('email:'.(string) $request->input('email')),
         ]);
 
-        RateLimiter::for('guest-identity', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
-
+        // Participation requires an account, so both limits key on the account.
+        // The IP fallback remains for the unauthenticated case the router should
+        // never reach, so a misconfigured route fails closed rather than open.
         RateLimiter::for('option-submission', fn (Request $request) => $request->user()
             ? Limit::perMinute(20)->by('user:'.$request->user()->getKey())
-            : Limit::perMinute(10)->by('ip:'.$request->ip()));
+            : Limit::perMinute(5)->by('ip:'.$request->ip()));
 
         RateLimiter::for('ballot-submission', fn (Request $request) => $request->user()
             ? Limit::perMinute(20)->by('user:'.$request->user()->getKey())
-            : Limit::perMinute(10)->by('ip:'.$request->ip()));
+            : Limit::perMinute(5)->by('ip:'.$request->ip()));
 
         RateLimiter::for('user-search', fn (Request $request) => Limit::perMinute(30)
+            ->by('user:'.$request->user()?->getKey()));
+
+        // Refresh fragments are cheap but each may reconcile a poll's phase, so they
+        // are bounded. Generous enough that a person clicking refresh never notices.
+        RateLimiter::for('poll-refresh', fn (Request $request) => $request->user()
+            ? Limit::perMinute(60)->by('user:'.$request->user()->getKey())
+            : Limit::perMinute(30)->by('ip:'.$request->ip()));
+
+        // Claiming is once per day by construction; the limiter exists to stop a
+        // replayed request storm reaching the database at all.
+        RateLimiter::for('daily-reward', fn (Request $request) => Limit::perMinute(10)
             ->by('user:'.$request->user()?->getKey()));
     }
 

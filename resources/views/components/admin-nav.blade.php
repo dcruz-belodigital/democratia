@@ -10,10 +10,7 @@
         {{ __('admin.nav.users') }}
     </x-nav-link>
 
-    <x-nav-link
-        :href="route('polls.index', ['scope' => App\Queries\Polls\PollIndexQuery::SCOPE_ALL])"
-        :active="$current === 'polls'"
-    >
+    <x-nav-link :href="route('admin.polls.index')" :active="$current === 'polls'">
         {{ __('admin.nav.all_polls') }}
     </x-nav-link>
 </nav>

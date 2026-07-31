@@ -18,9 +18,8 @@ return [
         'subject' => 'Opção',
         'subject_help' => 'Um nome curto para o que está a ser proposto.',
         'description' => 'Descrição',
-        'description_help' => 'Explique a opção para que os participantes possam comparar de forma justa. Apenas texto simples.',
-        'submitted_by_name' => 'O seu nome',
-        'submitted_by_name_help' => 'Aparece junto à sua opção.',
+        'description_help' => 'Opcional. Explique a opção para que os participantes possam comparar de forma justa. Apenas texto simples.',
+        'attribution_note' => 'Será atribuída a :name, o nome do seu perfil.',
     ],
 
     'add' => [
@@ -47,6 +46,7 @@ return [
     ],
 
     'submitted_by' => 'Proposta por :name',
+    'submitted_by_unknown' => 'Autor já não está na plataforma',
     'submitted_by_you' => 'Proposta por você',
     'submitted_anonymously' => 'Autor oculto',
     'your_option' => 'A sua opção',

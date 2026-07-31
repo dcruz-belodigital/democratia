@@ -94,3 +94,10 @@ deleting it is safe.
 the record legible. The owner gets what they wanted — the poll is over — without destroying evidence.
 
 Cancelled is terminal. A cancelled poll cannot be reopened.
+
+One consequence worth knowing if you intend to cancel a poll after voting has closed: a poll that
+publishes its results **automatically** will already have moved on to *results published* by the time you
+look, and the only move available from there is back to *closed*. Withdraw the results first, then cancel.
+A poll set to publish manually stays closed and can be cancelled directly.
+
+Cancelling also reverses any points the poll awarded — see [Points](/docs/points).

@@ -40,12 +40,10 @@
                                         :message="__('options.remove.confirm')"
                                     />
                                 @else
-                                    <p class="text-sm whitespace-pre-line text-muted">{{ $option->description }}</p>
-                                    @if ($poll->show_option_submitter_names)
-                                        <p class="text-xs text-subtle">
-                                            {{ __('options.submitted_by', ['name' => $option->submitted_by_name]) }}
-                                        </p>
+                                    @if ($option->description)
+                                        <p class="text-sm whitespace-pre-line text-muted">{{ $option->description }}</p>
                                     @endif
+                                    <x-option-attribution :poll="$poll" :option="$option" />
                                 @endif
                             </li>
                         @endforeach
@@ -91,7 +89,6 @@
                     <x-option-form
                         :action="route('polls.options.store', $poll)"
                         :submit-label="__('options.add.submit')"
-                        :default-name="auth()->user()->name"
                     />
                 </x-card>
             @else

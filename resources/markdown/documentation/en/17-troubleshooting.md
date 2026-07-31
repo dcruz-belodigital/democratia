@@ -40,8 +40,8 @@ In order of likelihood:
 2. **The scheduler is not running.** Check the cron entry, or run `php artisan polls:advance`.
 3. **Mail is going to the log.** With `MAIL_MAILER=log`, mail lands in `storage/logs/laravel.log`. Watch
    it with `php artisan pail`.
-4. **They are guests.** Guests receive no notifications — Democratia has no address for them, only a
-   cookie.
+4. **They took part before accounts were required.** Those participants receive no notifications —
+   Democratia has no address for them, only a cookie hash.
 5. **It was already sent.** Notifications are claimed once per poll, so they are never sent twice. Check
    the recipient's in-app inbox.
 
@@ -76,19 +76,20 @@ Duplicate detection folds case, accents and extra spacing, so `serra DA estrela`
 `Serra da Estrela`. If they really are different things, give them names a participant could tell apart —
 which they will need anyway in order to vote sensibly.
 
-## A guest lost their ballot
+## An old ballot cannot be edited by the person who cast it
 
-Their cookie is gone: cleared, expired, a different browser, or a private window. The ballot still
-exists and still counts, but that browser is no longer recognised and cannot edit it.
+If it was cast before accounts were required, it belongs to a browser cookie rather than to an account.
+The ballot still exists and still counts, but no account owns it, so nobody can edit it.
 
-This is inherent to identifying guests by a cookie. See
-[Guest participation](/docs/guest-participation).
+This is exactly the problem the account requirement removed. See
+[Accounts and participation](/docs/accounts-and-participation).
 
 ## The interface is in the wrong language
 
-Check the order in which the language is resolved: your account preference wins over any guest choice.
-If you are signed in, change it on your account page rather than with the header switcher — the header
-switcher updates your account too, but the account page makes what is stored explicit.
+Check the order in which the language is resolved: your account preference wins over any choice stored
+in a browser. If you are signed in, the account menu and the account page both write to your account, so
+either is enough — but a language set on one device follows you to the others, which is occasionally
+surprising.
 
 ## The theme flashes the wrong colours
 
@@ -128,7 +129,8 @@ An older Node is first on your `PATH`. Vite 8 needs Node 20 or newer. See
 
 ## Two people voted from the same computer and one overwrote the other
 
-Both were recognised as the same guest, because guest identity is per browser rather than per person.
+They were signed in to the same account. One ballot per account per poll is enforced by the database, so
+the second submission replaced the first rather than adding to it.
 
-For anything where this matters, use a **private poll**: each participant signs in, and the database
-allows exactly one ballot per account.
+Each person needs their own account. For anything where it matters that only entitled people vote, use a
+**private poll** as well: it admits exactly the accounts on its invitation list.

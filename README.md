@@ -12,10 +12,18 @@ Two voting methods are supported:
 
 Two kinds of access are supported:
 
-- **Public** — the poll lives behind an unguessable link. Anyone holding it can take part without
-  creating an account.
-- **Private** — only the registered people the owner invites can see or take part in the poll, and
-  every request re-checks the invitation.
+- **Public** — anyone can read the poll. Its owner also chooses whether it is *advertised* in the public
+  directory or shared by link alone; the two are separate settings.
+- **Private** — only the people the owner invites can see or take part in the poll, and every request
+  re-checks the invitation.
+
+**Reading needs no account; taking part does.** Anyone can browse the public directory, read a public
+poll and its published results, and read the public rankings. Voting, suggesting an option, creating a
+poll and earning points all require an account — see
+[Participation requires an account](#participation-requires-an-account).
+
+Participation earns **points**, recorded in an append-only ledger and shown on a public leaderboard that
+any account can opt out of.
 
 Accounts come in two roles: **members**, who own the polls they create and take part in the polls they
 are invited to, and **administrators**, who manage every account and reach every poll.
@@ -113,7 +121,7 @@ SESSION_SAME_SITE=lax
 ### Database
 
 SQLite is configured out of the box. To use MySQL or PostgreSQL, set the usual `DB_*` variables — the
-migrations use no engine-specific features. Uniqueness for guest participants relies on NULLs being
+migrations use no engine-specific features. Uniqueness for legacy participant rows relies on NULLs being
 distinct inside a unique index, which is true on SQLite, MySQL and PostgreSQL alike.
 
 ```bash
@@ -175,6 +183,25 @@ npm run build                                 # production build
 # Lifecycle
 php artisan polls:advance                     # apply due transitions now
 php artisan schedule:list                     # show the schedule
+
+# Points
+php artisan points:rebuild-balances           # restate every cached balance from the ledger
+php artisan points:rebuild-balances --dry-run # report drift, write nothing
+php artisan points:backfill --dry-run         # what historical activity would be credited
+php artisan points:backfill                   # credit it
+
+# Achievements
+php artisan achievements:evaluate --dry-run   # what existing accounts would unlock
+php artisan achievements:evaluate             # unlock it, without sending notifications
+php artisan achievements:evaluate --user=a@b.c --only=welcome
+
+# Daily rewards
+php artisan daily-rewards:rebuild-streaks --dry-run  # report streaks that disagree with the claims
+php artisan daily-rewards:rebuild-streaks           # correct them, leaving the points as paid
+
+# Notifications
+php artisan notifications:prune --dry-run     # what would be deleted (read, over 180 days)
+php artisan notifications:prune               # delete it; unread and achievements are kept
 
 # Branding
 php artisan brand:icons                       # regenerate the favicon set from --accent
@@ -257,7 +284,8 @@ them is `password`.** `DatabaseSeeder` refuses to seed these outside `local` and
 | `tomas@democratia.test` | Tomás Silva | English | System |
 | `beatriz@democratia.test` | Beatriz Almeida | English | Dark |
 
-The seeded polls cover every phase: a public ranked poll collecting options (with one public guest
+The seeded polls cover every phase: a public ranked poll collecting options (with one participant from
+before accounts were required, so the historical path is exercised
 among the proposers), a public approval poll taking votes, a private ranked poll with four invitations
 and two ballots in, a closed approval poll awaiting manual publication, and a ranked poll with
 published results.
@@ -327,18 +355,114 @@ controller or view knows which scorer is in use.
 
 ---
 
-## Public guest identity, and its limits
+## Points
 
-A public poll admits anyone holding its link. To keep such a participant recognisable, Democratia
-stores a 43-character random token in an encrypted, HTTP-only, `SameSite=Lax` cookie, and keeps only
-its SHA-256 hash in the database. The raw token is never persisted and never logged.
+Points recognise useful participation. They are not a currency, they buy nothing, and they confer no
+authority inside a poll — an account with ten thousand points has one vote, like every other.
 
-**This identifies a browser, not a person.** It reliably prevents accidental double submission and
-lets a guest return to what they submitted. It does **not** prevent deliberate duplicate voting: a
-determined person can clear the cookie, open a private window, or use another device and vote again.
+| Rule key | Points | Awarded when | Daily cap |
+| --- | --- | --- | --- |
+| `profile_completed` | 10 | once, when the account has a name, a confirmed address and a chosen language | one-time |
+| `poll_published` | 5 | the poll leaves draft and can reach a vote | 10 |
+| `poll_completed` | 10 | voting closes normally with real turnout | none |
+| `poll_option_accepted` | 2 | voting opens on **another** owner's poll with the contributor's option on it | 10 |
+| `ballot_completed` | 3 | a poll the account voted in closes normally with real turnout | 15 |
+| `early_participation_bonus` | 1 | among the first five non-owner voters of a poll that reached five ballots | shares the 15 |
+| `winning_option` | 5 | a participant-contributed option wins outright, ≥5 ballots, not the owner's | none |
+| `tied_winning_option` | 3 | the same, sharing first place | none |
 
-If a poll's integrity matters, make it **private**. Private polls are limited to invited registered
-accounts, each of which can hold exactly one ballot, enforced by a database constraint.
+**Real turnout** means at least two ballots from people other than the owner, *or* three valid ballots in
+total. Both thresholds exist because either alone has a hole. The consequence: voting alone in your own
+poll qualifies for nothing.
+
+A cap limits the credit, never the action — the fifteenth ballot of the day is recorded and counted like
+the first. Caps are all-or-nothing, so an award that would cross the ceiling is skipped rather than paid
+in part.
+
+### Nothing is awarded for
+
+Registering, signing in, reading anything, changing language or theme, creating drafts, editing a poll,
+inviting people, duplicate or withdrawn options, editing a ballot, cancelled polls, or any activity
+involving only the poll's creator. There is no login streak.
+
+### The ledger
+
+`point_transactions` is append-only and authoritative; `users.points_balance` is a cache of its sum,
+moved in the same transaction. Every award carries a unique `idempotency_key` of `rule:subject:user`, so
+replayed events, retried jobs and repeated scheduler runs credit once — enforced by the index, not by a
+preceding read.
+
+Reversals are **negative rows** referencing the award they cancel. Nothing is deleted, so a balance is
+always the sum of its history and a total that drops can be explained.
+
+Ballot, completion and winning-option points are awarded when the poll ends rather than when the action
+happens. That is what makes them unfarmable: editing a ballot cannot double-credit, and a cancelled poll
+never paid out in the first place.
+
+```bash
+php artisan points:rebuild-balances --dry-run   # is the cache still equal to the ledger?
+php artisan points:backfill --dry-run           # what would historical activity earn?
+```
+
+Whether to run the backfill is a **product decision**, which is why it is a command and not a migration.
+Run it and long-standing members start with a total reflecting what they did; skip it and the leaderboard
+measures only what happens from launch. Either is defensible; crediting half the history is not.
+
+---
+
+## Rankings
+
+`/rankings` is public. It shows a display name, a points total, a rank, and how many votes and polls the
+account has to its name. It never shows an email address, and never which polls anybody took part in.
+
+Ranking is **competition style** — equal totals share a rank and the next different total skips the
+position consumed (1, 2, 2, 4) — and stays correct across pages, because the first row of each page is
+numbered by how many accounts outscore it rather than by its position in the list.
+
+Four periods: all time (the default, reading the cached column), this year, this month, this week.
+
+Any account can leave the board from **Settings → Privacy**. While hidden it cannot be reached by
+browsing, searching, changing period or paging; it keeps every point; and its owner still sees their real
+position, counted against the full board.
+
+---
+
+## Participation requires an account
+
+Reading and acting are separated deliberately.
+
+| | No account | Signed in |
+| --- | --- | --- |
+| Home, documentation, rankings | yes | yes |
+| Browse the public directory | yes | yes |
+| Read a public poll and its published results | yes | yes |
+| Vote, suggest an option, create a poll | no | yes |
+| Accept a private invitation, earn points | no | yes |
+
+The boundary is enforced in `PollPolicy` by the **nullability of the first parameter**: `view` and
+`viewResults` accept `?User`, every other ability requires a real one, and Laravel's Gate refuses a
+visitor before entering a method that cannot accept null. Participation routes additionally sit behind
+`auth`, which is what returns a visitor to the poll they came from after signing in.
+
+### What it does and does not prevent
+
+Public polls previously admitted anyone holding the link, recognised by a token in a cookie. That
+**identified a browser, not a person**: clearing the cookie produced a second vote.
+
+Requiring an account does **not** make ballot stuffing impossible — somebody can register twice — but it
+raises the cost from "open a private window" to "confirm another email address", and it gives every
+fairness rule (one ballot per participant, one option per contributor, unfarmable points) a stable
+identity to rest on.
+
+If a poll's integrity matters, make it **private**. Private polls admit only invited accounts, each
+holding exactly one ballot, enforced by a database constraint.
+
+### Participants from before the requirement
+
+Their rows are kept and still count: ballots included in every total and in turnout, options still
+listed and attributed, and named results labelling them plainly as predating accounts rather than
+presenting them as members. They earn no points, because there is no account to credit, and nothing in
+the application can create another one — an architecture test fails if the deleted classes reappear.
 
 Democratia does **not** fingerprint browsers and does not use IP addresses as participant identity.
 
@@ -349,7 +473,7 @@ Democratia does **not** fingerprint browsers and does not use IP addresses as pa
 - **CSRF** on every state-changing form; **session regeneration** after login and after logout.
 - **Passwords** hashed by Laravel; password changes require the current password.
 - **Email verification** gates creating and managing polls, and casting a ballot as a registered
-  participant. Public guests are unaffected — they never register.
+  Reading a public poll is unaffected: it needs no account at all.
 - **Authorization** lives in `PollPolicy` and `PollOptionPolicy` and is applied in controllers, form
   requests and the console. Blade only mirrors those decisions for presentation; no button is a
   control.
@@ -361,7 +485,7 @@ Democratia does **not** fingerprint browsers and does not use IP addresses as pa
 - **Regenerating a public link** invalidates the previous URL immediately; it is the owner's way to
   revoke a leaked link.
 - **Rate limiting** on login (per email and per IP, with a translated message), registration, password
-  reset, guest identity creation, option submission, ballot submission and people search.
+  reset, option submission, ballot submission and people search.
 - **Result secrecy** is enforced at three levels: the policy refuses `viewResults` before publication,
   the results query itself throws `PollResultsNotPublished`, and no view renders hidden result markup.
   The owner is subject to the same rules as everybody else.
@@ -386,17 +510,19 @@ Democratia does **not** fingerprint browsers and does not use IP addresses as pa
 - **Revoking an invitation** blocks all future participation but **keeps** any ballot already cast, and
   records in the activity log that it was preserved. The revoked person immediately loses access to the
   poll.
-- **Guest data** is a display name and a token hash. There is no email address, no IP address and no
+- **Legacy participant data** is a display name and a token hash. There is no email address, no IP address and no
   fingerprint. Clearing the cookie orphans the participant record but does not delete it, because it
   may own a ballot.
 - **Results are anonymous by default.** An owner may turn anonymity off, in which case the results page
-  lists who took part and whether they voted — never how they voted. Guest token hashes are never
+  lists who took part and whether they voted — never how they voted. Participant token hashes are never
   rendered.
-- **Activity logs** record who did what and when, plus identifiers and counts. They never contain guest
+- **The points ledger** is append-only: reversals are negative rows referencing the award they cancel, so
+  a balance always adds up and a drop can always be explained. Reversal reasons are never public.
+- **Activity logs** record who did what and when, plus identifiers and counts. They never contain participant
   tokens, ballot contents or option totals.
-- **Logs** never contain a raw guest token or a vote total before publication.
+- **Logs** never contain a raw participant token or a vote total before publication.
 - Users who own polls or have participated cannot be deleted while those records exist; the database
-  refuses it. Account deletion therefore needs an explicit anonymisation policy, which this version
+  refuses it. Account deletion therefore needs an explicit anonymisation policy, which this release
   does not implement.
 
 ---
@@ -416,7 +542,7 @@ lang/
 ├── en/
 │   ├── app.php            chrome: navigation, footer, actions, countdown, landing page
 │   ├── auth.php           framework auth messages + every authentication screen
-│   ├── ballots.php        voting interfaces, receipts, guest identity
+│   ├── ballots.php        voting interfaces, receipts, the sign-in prompt
 │   ├── dashboard.php      dashboard groupings, filters, notifications inbox
 │   ├── emails.php         verification and password-reset mail
 │   ├── enums.php          every enum label and description
@@ -477,12 +603,12 @@ Nothing else is needed: the switcher, the profile preference and the middleware 
 `SetLocale` middleware resolves it in this order, first match winning:
 
 1. the authenticated user's `locale` column;
-2. an explicit guest choice in the session;
+2. an explicit choice held in the session, for visitors without an account;
 3. the long-lived `democratia_locale` cookie;
 4. `config('app.locale')`.
 
 Changing the language posts to `/locale`. For an authenticated user it updates the account, so the
-choice follows them to every device; for a guest it writes both the session and the cookie. Either way
+choice follows them to every device; for a visitor it writes both the session and the cookie. Either way
 the visitor is returned to the page they were on, provided it belongs to this application. Route paths
 are not localised, so URLs stay stable and shareable across languages.
 
@@ -568,7 +694,7 @@ duplication.
 ## Architecture
 
 See [`docs/architecture.md`](docs/architecture.md) for the reasoning: why Blade and Alpine, how
-authenticated and guest participants share one domain model, how transitions are coordinated, how
+participation came to require an account and how the old rows survive, how transitions are coordinated, how
 result secrecy is enforced, how ties are handled, why each database constraint exists, and what
 deletion and retention mean.
 
@@ -606,20 +732,23 @@ deletion and retention mean.
 | Localization | `LocalizationTest`, `TranslationCompletenessTest` | default and switching, persistence, both locales on every page, translated validation and notifications, key parity, plurals, no hardcoded copy |
 | Theming | `ThemeTest` | all three modes, persistence, pre-paint application, token layer |
 | Poll creation | `PollCreationTest` | drafts, chronology, time zones, approval limits, invitees, public id entropy |
-| Visibility | `PollVisibilityTest` | public links, no directory, private access, guessed ids, link regeneration |
-| Authorization | `PollPolicyTest` | the full matrix across owner, admin, invitee, stranger, guest, and every phase |
+| Visibility | `PollVisibilityTest` | public links, private access, guessed ids, link regeneration |
+| Public directory | `PublicPollDirectoryTest` | readable without an account, only discoverable polls listed, private polls absent from search and counts, reader-only filters ignored, both layouts |
+| Authorization | `PollPolicyTest` | the full matrix across owner, admin, invitee, stranger, visitor without an account, and every phase |
 | Roles and admin | `AdminAccessTest` | admin area access, account management, platform poll scope, role not mass assignable, self-demotion and self-deletion guards, the two rules that still apply |
 | Admin seeding | `AdminUserSeederTest` | the administrator is always seeded, is idempotent, and never resets an existing password |
 | Lifecycle | `PollLifecycleTest` | every transition, guards, idempotency, audit, events, request-time reconciliation |
-| Options | `PollOptionTest` | owner and participant submission, validation, duplicates, immutability, guest identity, capacity, XSS |
-| Ranked ballots | `RankingBallotTest` | complete rankings, every rejection, guest voting, receipts, end-to-end scoring |
+| Options | `PollOptionTest` | owner and participant submission, validation, optional descriptions, duplicates, immutability, attribution from the account, capacity, XSS |
+| Ranked ballots | `RankingBallotTest` | complete rankings, every rejection, the sign-in redirect, receipts, end-to-end scoring |
 | Approval ballots | `ApprovalBallotTest` | limits, duplicates, foreign options, totals, ties |
 | Ballot integrity | `BallotIntegrityTest` | one ballot per participant, double submission, atomic edits, database constraints, revocation |
 | Result secrecy | `ResultSecrecyTest` | no access and no markup before publication, owner included, export authorization, anonymity |
 | Published results | `PublishedResultsTest` | winners, distribution, tie display, CSV, reproducibility, query counts |
 | Scheduling | `AdvancePollsCommandTest` | due and not-due transitions, auto publication, repeat safety, chunking, reminders, schedule registration |
-| Notifications | `PollNotificationTest` | invitations, no duplicates, in-app inbox, guests excluded, people search |
-| Dashboard | `DashboardTest` | groupings, filters, pagination, bounded query count, profile |
+| Notifications | `PollNotificationTest` | invitations, no duplicates, in-app inbox, unreachable participants skipped, people search |
+| Dashboard | `DashboardTest` | one unified collection, role and participation filters, deterministic pagination, shareable query string, layout persistence, bounded query count, profile |
+| Points | `PointsTest` | every rule's value, idempotency, daily caps and the shared allowance, owner-only activity, tie payouts, reversals, cancellation, both commands including dry runs |
+| Rankings | `RankingsTest` | public access, no email exposure, opt-out invisible to others but visible to its owner, competition ranking across pages, period filters, search |
 | Demo data | `DemoDataSeederTest` | the seeded set renders for every account and hides what it should |
 | Docs and changelog | `MarkdownPagesTest` | every page renders, shared shell, sidebar, contents anchors, prev/next, raw HTML stripped, both locales, fallback notice, both themes |
 | Brand icons | `BrandIconsTest`, `OklchColourTest` | the icon set exists, matches the stylesheet accent, carries both palettes, rasterises correctly, and regenerates deterministically |
@@ -630,13 +759,13 @@ deletion and retention mean.
 
 ## Known limitations
 
-- **Guest identity is per browser.** Deliberate duplicate voting in a public poll is not prevented.
-  Use a private poll where that matters.
+- **An account is not a person.** Requiring one raises the cost of duplicate voting in a public poll but
+  does not prevent it. Use a private poll where that matters.
 - **Results are computed on every request.** Reproducibility was preferred over caching; the query
   loads all ballots for the poll. Fine for hundreds of ballots, not for hundreds of thousands.
 - **Account deletion is limited.** An administrator can delete an account only when it owns no polls and
   has taken part in none; anything else is blocked at the database level, by design. Removing an account
-  that holds records needs an anonymisation policy that this version does not define.
+  that holds records needs an anonymisation policy that this release does not define.
 - **One administrator tier.** There is no finer-grained permission system — an account either
   administers the platform or it does not.
 - **Administrative actions are logged to the application log**, not to a queryable audit table.
@@ -650,6 +779,15 @@ deletion and retention mean.
 - **Ranked ballots require ranking every option.** Partial rankings and abstention are not supported.
 - **Notification preferences are not implemented.** Everyone who can see a poll receives its
   notifications.
+- **A poll with automatic result publication cannot be cancelled once voting closes.** The reconciler
+  moves it to `results_published`, and the lifecycle only allows returning to `closed` from there. Points
+  reversal on cancellation therefore covers polls cancelled while collecting or voting, and closed polls
+  with manual publication.
+- **The Portuguese documentation is partial by design.** All fifteen user-facing pages are translated;
+  the six developer and operator pages — installation, configuration, roles and administration,
+  automation, for developers, troubleshooting — are English only. Pages without a translation fall back
+  to English *per page* and say so, and the collection never shortens, so every page stays reachable in
+  both languages.
 - **No browser tests.** The Alpine components are covered by their server-side contracts and by
   no-JavaScript fallbacks, not by a real browser.
 - **Node 20+ is needed for the asset build** even though the application itself only needs PHP.

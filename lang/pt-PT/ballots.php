@@ -22,6 +22,7 @@ return [
         'heading' => 'Escolha as opções que aprova',
         'instructions_one' => 'Selecione exatamente uma opção.',
         'instructions_many' => 'Selecione entre uma e :max opções.',
+        'limit_reached' => 'Chegou ao máximo. Desmarque uma para escolher outra.',
         'selected_count' => ':count de :max selecionadas',
         'submit' => 'Submeter seleção',
         'scoring_note' => 'Cada opção que selecionar recebe um ponto.',
@@ -52,14 +53,13 @@ return [
     'submitted' => 'O seu boletim de voto foi registado.',
     'updated' => 'O seu boletim de voto foi atualizado.',
 
-    'guest' => [
-        'heading' => 'Diga-nos quem é',
-        'body' => 'O seu nome aparece com tudo o que submeter. Identifica-o apenas neste navegador — não prova quem é.',
-        'name_label' => 'Nome a apresentar',
-        'submit' => 'Continuar',
-        'cookie_note' => 'Guardamos um cookie neste navegador para que possa voltar ao que submeteu. Se o apagar, ou se usar outro navegador, inicia uma nova participação.',
-        'joined' => 'Bem-vindo, :name.',
-        'change_name' => 'Alterar nome',
+    'sign_in' => [
+        'heading' => 'Inicie sessão para participar',
+        'body' => 'Qualquer pessoa pode consultar esta votação. Votar e sugerir opções exige uma conta, e é assim que cada boletim é contado exatamente uma vez e atribuído à pessoa certa.',
+        'action' => 'Iniciar sessão para votar',
+        'register' => 'Criar uma conta',
+        'returns_here' => 'Regressará diretamente a esta votação.',
+        'joined' => 'Está a participar como :name.',
     ],
 
     'errors' => [
@@ -72,7 +72,6 @@ return [
         'too_few_selections' => 'Selecione pelo menos uma opção.',
         'too_many_selections' => 'Selecione no máximo :count opção.|Selecione no máximo :count opções.',
         'edits_not_allowed' => 'Esta votação não permite alterar boletins de voto.',
-        'no_participant' => 'Diga-nos o seu nome antes de votar.',
     ],
 
 ];

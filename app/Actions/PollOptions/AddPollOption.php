@@ -48,7 +48,11 @@ class AddPollOption
 
             $option = new PollOption($input->toAttributes());
             $option->poll()->associate($poll);
-            $option->submitted_by_user_id = $participant?->user_id ?? ($asOwner ? $actor?->getKey() : null);
+
+            // Attribution comes from the account, never from the submitted form.
+            // `submitted_by_name` is left null: the name is read back through the
+            // relation so a renamed profile stays correct everywhere.
+            $option->submitted_by_user_id = $participant?->user_id ?? $actor?->getKey();
             $option->participant_id = $participant?->getKey();
             $option->normalized_subject = $input->normalizedSubject();
             $option->position = (int) $poll->options()->max('position') + 1;

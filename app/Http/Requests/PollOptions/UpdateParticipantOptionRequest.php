@@ -14,7 +14,7 @@ class UpdateParticipantOptionRequest extends PollOptionRequest
 {
     public function authorize(ParticipantContext $participants): Response
     {
-        $participant = $participants->current($this, $this->poll());
+        $participant = $participants->current($this->user(), $this->poll());
 
         return Gate::inspect('modify', [$this->option(), $participant]);
     }

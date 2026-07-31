@@ -37,7 +37,13 @@ final class PollResultsQuery
             throw new PollResultsNotPublished;
         }
 
-        $options = $poll->options()->get()->keyBy(fn (PollOption $option): int => (int) $option->getKey());
+        // The submitter is eager-loaded so the results table can credit each
+        // option, and so the winning-option award can read who to credit, without
+        // a query per option.
+        $options = $poll->options()
+            ->with('submittedByUser:id,name')
+            ->get()
+            ->keyBy(fn (PollOption $option): int => (int) $option->getKey());
         $optionIds = $options->keys()->map('intval')->all();
 
         $scoreboard = $this->scorers
@@ -83,21 +89,27 @@ final class PollResultsQuery
     }
 
     /**
-     * Who took part, for polls the owner configured as not anonymous. Guest
-     * token hashes are never included — only the display name the guest chose.
+     * Who took part, for polls the owner configured as not anonymous.
      *
-     * @return Collection<int, array{name: string, voted: bool, guest: bool}>
+     * Names come from the linked account so a renamed profile is reflected here,
+     * falling back to the stored name for participants that predate the account
+     * requirement. The `legacy_guest` flag lets the view label those honestly
+     * instead of presenting a historical anonymous browser as a platform member.
+     * Guest token hashes are never read.
+     *
+     * @return Collection<int, array{name: string, voted: bool, legacy_guest: bool}>
      */
     private function participants(Poll $poll): Collection
     {
         return $poll->participants()
+            ->with('user:id,name')
             ->withExists('ballot')
             ->orderBy('display_name')
             ->get()
             ->map(fn (Participant $participant): array => [
-                'name' => $participant->display_name,
+                'name' => $participant->displayName(),
                 'voted' => (bool) $participant->ballot_exists,
-                'guest' => $participant->isGuest(),
+                'legacy_guest' => $participant->isLegacyGuest(),
             ]);
     }
 }

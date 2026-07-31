@@ -7,6 +7,8 @@ namespace App\Support;
 use App\Data\MarkdownHeading;
 use App\Data\MarkdownPage;
 use App\Enums\MarkdownCollection;
+use Carbon\CarbonImmutable;
+use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
@@ -87,18 +89,40 @@ final class MarkdownLibrary
     }
 
     /**
+     * Every page of a collection in the requested locale, falling back to English
+     * **per page** rather than per collection.
+     *
+     * The distinction matters as soon as a translation is partial, which it always
+     * is while one is in progress. Falling back per directory would mean a locale
+     * that has translated three of twenty pages shows only those three: the other
+     * seventeen would vanish from the sidebar and 404 by URL. Filling the gaps from
+     * English instead keeps every page reachable in every locale, and each borrowed
+     * page carries `isFallbackLocale` so the view can say so rather than pretend.
+     *
      * @return Collection<int, MarkdownPage>
      */
     private function read(MarkdownCollection $collection, string $locale): Collection
     {
         $fallback = (string) config('app.fallback_locale');
-        $directory = $collection->directory().'/'.$locale;
-        $usingFallback = ! File::isDirectory($directory);
+        $translated = $this->readDirectory($collection->directory().'/'.$locale, isFallbackLocale: false);
 
-        if ($usingFallback) {
-            $directory = $collection->directory().'/'.$fallback;
+        if ($locale === $fallback) {
+            return $translated;
         }
 
+        $translatedSlugs = $translated->map(fn (MarkdownPage $page): string => $page->slug)->all();
+
+        return $translated
+            ->concat($this->readDirectory($collection->directory().'/'.$fallback, isFallbackLocale: true)
+                ->reject(fn (MarkdownPage $page): bool => in_array($page->slug, $translatedSlugs, true)))
+            ->values();
+    }
+
+    /**
+     * @return Collection<int, MarkdownPage>
+     */
+    private function readDirectory(string $directory, bool $isFallbackLocale): Collection
+    {
         if (! File::isDirectory($directory)) {
             return collect();
         }
@@ -108,7 +132,7 @@ final class MarkdownLibrary
             ->map(fn ($file): MarkdownPage => $this->parse(
                 $file->getFilename(),
                 File::get($file->getPathname()),
-                $usingFallback && $locale !== $fallback,
+                $isFallbackLocale,
             ))
             ->values();
     }
@@ -130,7 +154,29 @@ final class MarkdownLibrary
             headings: $this->headings($body),
             order: (int) $matches[1],
             isFallbackLocale: $isFallbackLocale,
+            releasedOn: $this->releaseDate($frontMatter['date'] ?? null),
         );
+    }
+
+    /**
+     * Parses a `date:` front-matter value, which changelog entries carry instead of
+     * a version number.
+     *
+     * Strict about the format on purpose: an unparseable date becomes null and the
+     * page falls back to showing its raw title, rather than throwing and taking the
+     * whole collection down because one file has a typo.
+     */
+    private function releaseDate(?string $value): ?CarbonImmutable
+    {
+        if ($value === null || preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
+            return null;
+        }
+
+        try {
+            return CarbonImmutable::createFromFormat('Y-m-d', $value)->startOfDay();
+        } catch (InvalidFormatException) {
+            return null;
+        }
     }
 
     /**

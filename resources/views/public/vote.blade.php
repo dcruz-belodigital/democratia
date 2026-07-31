@@ -63,24 +63,33 @@
                                 x-on:dragleave="onDragLeave($event)"
                                 x-on:drop="onDrop($event)"
                                 x-on:dragend="onDragEnd()"
-                                class="flex flex-wrap items-start gap-3 rounded-lg border border-line bg-raised p-3"
+                                class="flex flex-wrap items-start gap-3 rounded-lg border border-line bg-raised p-4"
                             >
+                                {{--
+                                    An explicit grab handle. Making the whole row
+                                    draggable is convenient with a mouse and invisible
+                                    without one, so the affordance is drawn where the
+                                    gesture starts.
+                                --}}
+                                <span
+                                    aria-hidden="true"
+                                    class="mt-1 hidden shrink-0 cursor-grab text-subtle select-none sm:block"
+                                >⠿</span>
+
                                 <span
                                     data-ranking-badge
                                     aria-hidden="true"
-                                    class="mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-semibold text-accent-soft-ink"
+                                    class="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-sm font-semibold text-accent-soft-ink tabular-nums"
                                 >
                                     {{ $index + 1 }}
                                 </span>
 
                                 <div class="min-w-0 flex-1">
                                     <p class="font-medium">{{ $option->subject }}</p>
-                                    <p class="mt-1 text-sm whitespace-pre-line text-muted">{{ $option->description }}</p>
-                                    @if ($poll->show_option_submitter_names)
-                                        <p class="mt-1 text-xs text-subtle">
-                                            {{ __('options.submitted_by', ['name' => $option->submitted_by_name]) }}
-                                        </p>
+                                    @if ($option->description)
+                                        <p class="mt-1 text-sm whitespace-pre-line text-muted">{{ $option->description }}</p>
                                     @endif
+                                    <x-option-attribution :poll="$poll" :option="$option" class="mt-1 text-xs text-subtle" />
                                 </div>
 
                                 <div class="flex shrink-0 items-center gap-1.5">
@@ -88,12 +97,18 @@
                                         {{ __('ballots.ranking.position_of', ['position' => $index + 1, 'total' => $optionCount]) }}
                                         — {{ $option->subject }}
                                     </label>
+                                    {{--
+                                        The select is the authoritative input: the
+                                        ballot is completable with the keyboard alone
+                                        and submits correctly with no JavaScript. The
+                                        buttons and dragging only rewrite it.
+                                    --}}
                                     <select
                                         id="rank-{{ $option->id }}"
                                         name="rankings[{{ $option->id }}]"
                                         data-ranking-position
                                         x-on:change="reposition($event)"
-                                        class="w-20 rounded-md border border-line bg-raised px-2 py-1.5 text-sm"
+                                        class="min-h-10 w-20 rounded-lg border border-line bg-raised px-2 text-sm tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                                     >
                                         @for ($position = 1; $position <= $optionCount; $position++)
                                             <option value="{{ $position }}" @selected($position === $index + 1)>
@@ -107,18 +122,18 @@
                                         data-ranking-up
                                         x-on:click="move($event, -1)"
                                         aria-label="{{ __('app.actions.move_up') }}: {{ $option->subject }}"
-                                        class="rounded-md border border-line px-2 py-1 text-xs font-semibold hover:bg-sunken"
+                                        class="inline-flex size-10 items-center justify-center rounded-lg border border-line text-muted hover:bg-sunken hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                                     >
-                                        <span aria-hidden="true">↑</span>
+                                        <x-icon name="chevron-down" class="size-4 rotate-180" />
                                     </button>
                                     <button
                                         type="button"
                                         data-ranking-down
                                         x-on:click="move($event, 1)"
                                         aria-label="{{ __('app.actions.move_down') }}: {{ $option->subject }}"
-                                        class="rounded-md border border-line px-2 py-1 text-xs font-semibold hover:bg-sunken"
+                                        class="inline-flex size-10 items-center justify-center rounded-lg border border-line text-muted hover:bg-sunken hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                                     >
-                                        <span aria-hidden="true">↓</span>
+                                        <x-icon name="chevron-down" class="size-4" />
                                     </button>
                                 </div>
                             </li>
@@ -135,9 +150,10 @@
                     <legend class="sr-only">{{ __('ballots.approval.heading') }}</legend>
 
                     @foreach ($ordered as $option)
+                        {{-- The whole row is the target, not just the box. --}}
                         <label
                             for="selection-{{ $option->id }}"
-                            class="flex cursor-pointer items-start gap-3 rounded-lg border border-line bg-raised p-3 has-checked:border-accent has-checked:bg-accent-soft"
+                            class="flex cursor-pointer items-start gap-3 rounded-lg border border-line bg-raised p-4 transition-colors has-checked:border-accent has-checked:bg-accent-soft has-disabled:cursor-not-allowed has-disabled:opacity-55"
                         >
                             <input
                                 type="checkbox"
@@ -146,29 +162,45 @@
                                 value="{{ $option->id }}"
                                 data-approval-option
                                 x-on:change="recount()"
+                                {{--
+                                    A courtesy only. The limit is enforced again on the
+                                    server, which never trusts a disabled input — but
+                                    without this the reader discovers the limit by
+                                    having a submission rejected.
+                                --}}
+                                x-bind:disabled="atLimit && ! $el.checked"
                                 @checked(in_array($option->id, $existingSelections, true))
-                                class="mt-0.5 size-4 shrink-0 rounded border-line-strong text-accent"
+                                class="mt-0.5 size-5 shrink-0 rounded border-line-strong text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                             >
                             <span class="min-w-0">
                                 <span class="block font-medium">{{ $option->subject }}</span>
-                                <span class="mt-1 block text-sm whitespace-pre-line text-muted">{{ $option->description }}</span>
-                                @if ($poll->show_option_submitter_names)
-                                    <span class="mt-1 block text-xs text-subtle">
-                                        {{ __('options.submitted_by', ['name' => $option->submitted_by_name]) }}
-                                    </span>
+                                @if ($option->description)
+                                    <span class="mt-1 block text-sm whitespace-pre-line text-muted">{{ $option->description }}</span>
                                 @endif
+                                <x-option-attribution :poll="$poll" :option="$option" class="mt-1 block text-xs text-subtle" />
                             </span>
                         </label>
                     @endforeach
 
-                    <p class="text-xs text-muted" aria-live="polite" x-text="countLabel">
-                        {{ __('ballots.approval.selected_count', ['count' => count($existingSelections), 'max' => $limit]) }}
-                    </p>
+                    <div class="flex flex-wrap items-center gap-2 pt-1" aria-live="polite">
+                        <p class="text-sm font-medium" x-text="countLabel">
+                            {{ __('ballots.approval.selected_count', ['count' => count($existingSelections), 'max' => $limit]) }}
+                        </p>
+                        <p x-show="atLimit" x-cloak class="text-xs text-muted">
+                            {{ __('ballots.approval.limit_reached') }}
+                        </p>
+                    </div>
                 </fieldset>
             @endif
 
-            <div class="flex flex-wrap items-center gap-3 border-t border-line pt-5">
-                <x-button type="submit">
+            {{--
+                Sticky, because a ranked ballot with fifteen options puts the submit
+                button well below the fold and the reader has no way to know their
+                work is unsaved. `bottom-0` with a matching background keeps it
+                legible over the rows it covers.
+            --}}
+            <div class="sticky bottom-0 -mx-5 -mb-5 flex flex-wrap items-center gap-3 border-t border-line bg-raised/95 px-5 py-4 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6">
+                <x-button type="submit" size="lg">
                     {{ $isRanking ? __('ballots.ranking.submit') : __('ballots.approval.submit') }}
                 </x-button>
 

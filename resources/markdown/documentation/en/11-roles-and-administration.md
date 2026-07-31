@@ -78,7 +78,7 @@ orphan a poll or destroy a ballot, and the database refuses it outright.
 
 This is the same retention rule described in [Security and privacy](/docs/security-and-privacy): a
 submitted ballot is never silently destroyed. Removing an account that holds records needs an
-anonymisation policy — replace the name, keep the ballot — which this version does not implement. The
+anonymisation policy — replace the name, keep the ballot — which this release does not implement. The
 account page explains why a particular account cannot be deleted.
 
 An administrator also cannot delete or demote **themselves**. Both would let one person lock the

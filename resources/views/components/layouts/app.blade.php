@@ -18,6 +18,13 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-dvh bg-surface text-ink antialiased">
+    <x-flash-notifications />
+
+    {{-- Offers today's reward once after signing in. Never awards it. --}}
+    @auth
+        <x-daily-reward-prompt />
+    @endauth
+
     <a
         href="#main"
         class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-raised focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:shadow-card"

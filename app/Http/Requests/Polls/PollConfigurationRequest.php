@@ -31,6 +31,7 @@ abstract class PollConfigurationRequest extends FormRequest
             'instructions' => ['nullable', 'string', 'max:2000'],
 
             'visibility' => ['required', Rule::enum(PollVisibility::class)],
+            'is_discoverable' => ['required', 'boolean'],
             'voting_method' => ['required', Rule::enum(VotingMethod::class)],
             'option_mode' => ['required', Rule::enum(PollOptionMode::class)],
 
@@ -65,6 +66,7 @@ abstract class PollConfigurationRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
+            'is_discoverable' => $this->boolean('is_discoverable'),
             'publish_results_automatically' => $this->boolean('publish_results_automatically'),
             'allow_ballot_edits' => $this->boolean('allow_ballot_edits'),
             'allow_participant_option_edits' => $this->boolean('allow_participant_option_edits'),

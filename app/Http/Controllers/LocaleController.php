@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Events\UserProfileUpdated;
 use App\Support\LocaleResolver;
 use App\Support\SafeRedirect;
 use Illuminate\Http\RedirectResponse;
@@ -30,7 +31,15 @@ class LocaleController
 
         $locale = $validated['locale'];
 
-        $request->user()?->update(['locale' => $locale]);
+        $user = $request->user();
+
+        if ($user !== null) {
+            $user->update(['locale' => $locale]);
+
+            // Choosing a language can be the last thing a profile was missing.
+            UserProfileUpdated::dispatch($user);
+        }
+
         $request->session()->put(LocaleResolver::SESSION_KEY, $locale);
         $this->locales->apply($locale);
 

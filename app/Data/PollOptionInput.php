@@ -7,12 +7,17 @@ namespace App\Data;
 use App\Models\PollOption;
 use Illuminate\Support\Str;
 
+/**
+ * What a person typed to propose an option: a subject, and optionally a
+ * description. Who proposed it is deliberately not part of this object —
+ * attribution is read from the authenticated account, so it can never arrive
+ * from a form.
+ */
 final readonly class PollOptionInput
 {
     public function __construct(
         public string $subject,
-        public string $description,
-        public string $submittedByName,
+        public ?string $description = null,
     ) {}
 
     /**
@@ -22,8 +27,7 @@ final readonly class PollOptionInput
     {
         return new self(
             subject: Str::of((string) $data['subject'])->squish()->toString(),
-            description: trim((string) $data['description']),
-            submittedByName: Str::of((string) $data['submitted_by_name'])->squish()->toString(),
+            description: self::nullableText($data['description'] ?? null),
         );
     }
 
@@ -33,7 +37,7 @@ final readonly class PollOptionInput
     }
 
     /**
-     * @return array<string, string>
+     * @return array<string, string|null>
      */
     public function toAttributes(): array
     {
@@ -41,7 +45,17 @@ final readonly class PollOptionInput
             'subject' => $this->subject,
             'normalized_subject' => $this->normalizedSubject(),
             'description' => $this->description,
-            'submitted_by_name' => $this->submittedByName,
         ];
+    }
+
+    private static function nullableText(mixed $value): ?string
+    {
+        if (! is_string($value)) {
+            return null;
+        }
+
+        $trimmed = trim($value);
+
+        return $trimmed === '' ? null : $trimmed;
     }
 }

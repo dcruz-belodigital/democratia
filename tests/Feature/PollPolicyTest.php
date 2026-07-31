@@ -81,13 +81,30 @@ it('offers invitation management only on private polls', function () {
         ->and(allows($owner, 'manageInvitations', Poll::factory()->forOwner($owner)->publicVisibility()->create()))->toBeFalse();
 });
 
-it('requires a confirmed email address to participate', function () {
+it('requires an account with a confirmed address to participate', function () {
     $poll = Poll::factory()->voting()->create();
 
     expect(allows(verifiedUser(), 'participate', $poll))->toBeTrue()
         ->and(allows(unverifiedUser(), 'participate', $poll))->toBeFalse()
-        // A public guest never registered, so nothing is gated on verification.
-        ->and(allows(null, 'participate', $poll))->toBeTrue();
+        // Participation needs an identity the platform can hold to account, so a
+        // visitor without one is refused before the policy method is entered.
+        ->and(allows(null, 'participate', $poll))->toBeFalse();
+});
+
+it('lets a visitor with no account read a public poll but do nothing to it', function () {
+    $poll = Poll::factory()->publicVisibility()->voting()->create();
+
+    expect(allows(null, 'view', $poll))->toBeTrue()
+        ->and(allows(null, 'participate', $poll))->toBeFalse()
+        ->and(allows(null, 'submitBallot', $poll))->toBeFalse()
+        ->and(allows(null, 'submitOption', $poll))->toBeFalse();
+});
+
+it('lets a visitor with no account read published results', function () {
+    $poll = Poll::factory()->publicVisibility()->resultsPublished()->create();
+
+    expect(allows(null, 'viewResults', $poll))->toBeTrue()
+        ->and(allows(null, 'viewResults', Poll::factory()->publicVisibility()->closed()->create()))->toBeFalse();
 });
 
 it('lets a poll owner vote in their own poll', function () {
@@ -115,7 +132,7 @@ it('allows an option submission only when the poll is open to participants', fun
     $closed = Poll::factory()->forOwner($owner)->collectingOptions()->create();
 
     expect(allows($participant, 'submitOption', $open))->toBeTrue()
-        ->and(allows(null, 'submitOption', $open))->toBeTrue()
+        ->and(allows(null, 'submitOption', $open))->toBeFalse()
         ->and(allows($participant, 'submitOption', $closed))->toBeFalse()
         ->and(allows($owner, 'submitOption', $closed))->toBeTrue();
 });

@@ -15,7 +15,12 @@ return [
         'skip_to_content' => 'Skip to main content',
         'primary' => 'Main navigation',
         'dashboard' => 'Dashboard',
+        'home' => 'Home',
+        'preferences' => 'Language and appearance',
         'polls' => 'Polls',
+        'public_polls' => 'Public polls',
+        'rankings' => 'Rankings',
+        'rewards' => 'Rewards',
         'create_poll' => 'New poll',
         'notifications' => 'Notifications',
         'account' => 'Account',
@@ -32,7 +37,7 @@ return [
     'footer' => [
         'summary' => ':app — a small, open way to decide together.',
         'privacy' => 'Privacy',
-        'privacy_note' => 'Submitted ballots are retained for audit integrity. Guest participants are identified by a browser cookie only.',
+        'privacy_note' => 'Submitted votes are retained for audit integrity. Guest participants are identified by a browser cookie only.',
     ],
 
     'actions' => [
@@ -50,6 +55,8 @@ return [
         'submit' => 'Submit',
         'copy_link' => 'Copy link',
         'copied' => 'Link copied',
+        'open_link' => 'Open',
+        'opens_in_new_tab' => 'opens in a new tab',
         'search' => 'Search',
         'filter' => 'Filter',
         'clear' => 'Clear',
@@ -99,22 +106,50 @@ return [
     ],
 
     'landing' => [
+        'eyebrow' => 'Decide together',
         'hero_title' => 'Decide together, without the noise.',
-        'hero_body' => 'Democratia collects the options, gathers the votes and publishes results only when the poll is over. Ranked choice or approval, public link or private invitation.',
-        'cta_primary' => 'Create your first poll',
-        'cta_secondary' => 'Log in',
-        'features_title' => 'How it works',
+        'hero_body' => 'Democratia collects the options, gathers the votes, and publishes the result only once the poll is over — to everyone at the same time. Ranked choice or approval, open to the public or by invitation.',
+        'cta_primary' => 'Create an account',
+        'cta_secondary' => 'Browse public polls',
+        'cta_dashboard' => 'Go to your dashboard',
+        'back_home' => 'Back to the home page',
+        'already_have_account' => 'Already have an account?',
+
+        'features_title' => 'What it does',
         'features' => [
-            'collect_title' => 'Collect the options',
-            'collect_body' => 'Add the options yourself, or let participants propose their own during a collection window.',
-            'vote_title' => 'Gather the votes',
-            'vote_body' => 'Rank every option from best to worst, or approve the ones you can live with. Ballots stay editable until voting closes if you allow it.',
-            'publish_title' => 'Publish the result',
-            'publish_body' => 'Nobody — not even you — can see totals before results are published. Ranked polls use a Borda count with deterministic tie-breaks.',
+            'collect_title' => 'Collects the options',
+            'collect_body' => 'Write the list yourself, or open a window and let participants propose their own.',
+            'vote_title' => 'Gathers the votes',
+            'vote_body' => 'One vote per person, editable until voting closes if the organiser allows it.',
+            'publish_title' => 'Publishes once',
+            'publish_body' => 'Nobody sees totals before publication — not participants, and not the organiser.',
         ],
-        'visibility_title' => 'Public link or private invitation',
-        'visibility_public' => 'Public polls live behind an unguessable link. Anyone holding it can take part without creating an account.',
-        'visibility_private' => 'Private polls are visible only to the people you invite by name, and each invitation is checked on every request.',
+
+        'methods_title' => 'Two ways to vote',
+        'methods_body' => 'Chosen once, when the poll is created, and locked as soon as the first vote arrives.',
+
+        'how_title' => 'How taking part works',
+        'how' => [
+            'create_title' => 'Someone creates a poll',
+            'create_body' => 'It starts as a draft, so it can be reviewed before anyone else can reach it.',
+            'gather_title' => 'Options are gathered',
+            'gather_body' => 'From the organiser, or from participants during a collection window.',
+            'cast_title' => 'Votes are cast',
+            'cast_body' => 'Signing in takes a moment and is what makes one vote per person mean something.',
+            'publish_title' => 'The result is published',
+            'publish_body' => 'Everyone sees the same numbers at the same moment, with the arithmetic shown.',
+        ],
+
+        'visibility_title' => 'Open to the public, or by invitation',
+        'visibility_body' => 'Chosen per poll. Reading a public poll needs no account; taking part in any poll does.',
+        'visibility_public' => 'Readable by anyone holding the link, and listed in the public directory if the organiser asks for that. Anyone with an account can take part.',
+        'visibility_private' => 'Visible only to the people invited by name. To anyone else it reports as missing, so its existence is never disclosed.',
+
+        'links' => [
+            'polls' => 'No polls listed publicly just now.|:count poll open to browse.|:count polls open to browse.',
+            'rankings' => 'See who has earned the most points, and how points work.',
+            'docs' => 'Voting methods, phases, points and privacy, explained in full.',
+        ],
     ],
 
     'misc' => [

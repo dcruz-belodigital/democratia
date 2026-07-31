@@ -46,7 +46,7 @@ Re-inviting someone whose access was revoked restores it, and sends a fresh invi
 
 ## Who can do what
 
-| | Owner | Invited | Not invited | Guest |
+| | Owner | Invited | Signed in, not invited | Not signed in |
 | --- | --- | --- | --- | --- |
 | See the poll | yes | yes | not found | not found |
 | Add options | yes | if the poll allows it | no | no |
@@ -71,6 +71,9 @@ only the address changes.
 
 ## When to prefer a private poll
 
-Use one whenever it would matter that somebody voted twice. A private poll ties each ballot to an
-account with a confirmed email address, and the database allows exactly one ballot per person. That is a
-real guarantee, unlike the browser cookie a public poll relies on.
+Use one whenever it would matter that somebody voted twice.
+
+Both kinds of poll now require an account to take part, and in both the database allows exactly one ballot
+per account. The difference is **who is entitled to one**: a public poll admits anybody who registers, so
+a determined person can confirm a second address and vote again. A private poll admits exactly the
+accounts on its invitation list, which makes a second ballot impossible rather than merely inconvenient.

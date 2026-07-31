@@ -4,6 +4,10 @@
     $isRanking = $poll->voting_method->isRanking();
     $ballotCount = $results->ballotCount();
     $winners = $results->winners();
+
+    // Entries are ordered best first, so the first score is the maximum. Used to
+    // scale the share bars; zero means nothing was scored and no bar is drawn.
+    $topScore = (int) ($results->scoreboard->entries[0]->score ?? 0);
 @endphp
 
 <x-layouts.app :title="__('results.title').' — '.$poll->title" wide>
@@ -92,13 +96,40 @@
                                 </td>
                                 <td class="py-2.5 pr-3">
                                     <span class="font-medium">{{ $option?->subject }}</span>
-                                    @if ($poll->show_option_submitter_names && $option !== null)
-                                        <span class="block text-xs text-subtle">
-                                            {{ __('options.submitted_by', ['name' => $option->submitted_by_name]) }}
+                                    @if ($option !== null)
+                                        <x-option-attribution :poll="$poll" :option="$option" class="block text-xs text-subtle" />
+                                    @endif
+
+                                    {{--
+                                        The score as a proportion of the winner's, so the
+                                        shape of the result is readable without doing
+                                        arithmetic across rows.
+
+                                        `aria-hidden` because the number beside it states
+                                        the same fact exactly — a screen reader should hear
+                                        it once, not twice. A solid fill on a sunken track,
+                                        both from semantic tokens, so the contrast between
+                                        them holds in either theme. The winner is green;
+                                        everything else is the accent, so the result reads
+                                        without relying on colour alone.
+                                    --}}
+                                    @if ($topScore > 0)
+                                        <span
+                                            aria-hidden="true"
+                                            class="mt-1.5 block h-1.5 w-full max-w-56 overflow-hidden rounded-full bg-sunken"
+                                        >
+                                            <span
+                                                @class([
+                                                    'block h-full rounded-full',
+                                                    'bg-success' => in_array($entry->optionId, $results->scoreboard->winnerOptionIds, true),
+                                                    'bg-accent' => ! in_array($entry->optionId, $results->scoreboard->winnerOptionIds, true),
+                                                ])
+                                                style="width: {{ max(round(($entry->score / $topScore) * 100, 1), 1.5) }}%"
+                                            ></span>
                                         </span>
                                     @endif
                                 </td>
-                                <td class="py-2.5 pr-3 text-right font-semibold tabular-nums">{{ $entry->score }}</td>
+                                <td class="py-2.5 pr-3 align-top text-right font-semibold tabular-nums">{{ $entry->score }}</td>
                                 <td class="py-2.5 pr-3 text-right tabular-nums">
                                     {{ $isRanking
                                         ? $entry->firstPlaces()
@@ -168,8 +199,8 @@
                         <li class="flex items-center justify-between gap-3 py-2.5">
                             <span>
                                 {{ $participant['name'] }}
-                                @if ($participant['guest'])
-                                    <x-badge class="ml-1">{{ __('results.participants.guest') }}</x-badge>
+                                @if ($participant['legacy_guest'])
+                                    <x-badge class="ml-1">{{ __('results.participants.legacy_guest') }}</x-badge>
                                 @endif
                             </span>
                             <x-badge :variant="$participant['voted'] ? 'success' : 'neutral'">

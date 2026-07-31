@@ -44,7 +44,7 @@ The command is designed on the assumption that it will overlap with itself, run 
   conditional update that succeeds for exactly one caller. Two overlapping runs cannot both notify.
 - **Polls are processed in chunks**, so memory does not grow with the number of polls.
 - **A failing poll is logged and skipped**, not allowed to abort the batch. The log entry carries the
-  poll id and the exception, and never a guest token or a vote total.
+  poll id and the exception, and never a participant token or a vote total.
 
 On top of that, the schedule declares `withoutOverlapping` and `onOneServer`, so a slow run does not
 spawn a second one and a multi-server deployment does not do the same work twice.
@@ -54,14 +54,15 @@ spawn a second one and a multi-server deployment does not do the same work twice
 | Notification | When | Who receives it |
 | --- | --- | --- |
 | **Invited to a poll** | immediately, on invitation | the people invited |
-| **Voting has opened** | when voting starts | private: invitees; public: registered participants |
+| **Voting has opened** | when voting starts | private: invitees; public: everyone taking part |
 | **Voting closes soon** | within 24 hours of closing | only those who have not voted |
 | **Results published** | on publication | everyone who can see the poll |
 
 Each arrives twice: as a record in the in-app inbox, and as an email. Both are rendered in the
 recipient's own language, not the language of whoever triggered them.
 
-**Guests receive nothing**, because Democratia holds no way to reach them — a cookie is not an address.
+**Participants from before accounts were required receive nothing**, because Democratia holds no way to
+reach them — a cookie is not an address. They are skipped silently rather than failing the batch.
 
 ## The queue
 

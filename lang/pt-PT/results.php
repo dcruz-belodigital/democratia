@@ -58,7 +58,7 @@ return [
         'heading' => 'Quem participou',
         'voted' => 'Votou',
         'not_voted' => 'Não votou',
-        'guest' => 'Convidado',
+        'legacy_guest' => 'Convidado antigo',
     ],
 
     'export' => [

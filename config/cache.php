@@ -1,5 +1,9 @@
 <?php
 
+use App\Data\MarkdownHeading;
+use App\Data\MarkdownPage;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 return [
@@ -129,8 +133,24 @@ return [
     | storage. By default, no PHP classes will be unserialized from your
     | cache to prevent gadget chain attacks if your APP_KEY is leaked.
     |
+    | Democratia caches one thing: the parsed documentation and changelog, which
+    | App\Support\MarkdownLibrary stores as a collection of MarkdownPage objects.
+    | Those four classes are therefore listed, and nothing else is — an allowlist
+    | that grew to "anything" would be the same as switching the protection off.
+    |
+    | Anything cached that is not listed here comes back as __PHP_Incomplete_Class
+    | rather than the object it was, which surfaces as a TypeError on the *second*
+    | request and only where the cache is consulted. If a new value needs caching,
+    | add its classes here and cover the cached path with a test that runs as
+    | production — see tests/Feature/MarkdownPagesTest.php.
+    |
     */
 
-    'serializable_classes' => false,
+    'serializable_classes' => [
+        Collection::class,
+        MarkdownHeading::class,
+        MarkdownPage::class,
+        CarbonImmutable::class,
+    ],
 
 ];

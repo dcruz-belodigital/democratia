@@ -27,19 +27,24 @@ design decision follows from that.
 Democratia is deliberately not a survey tool. There are no free-text answers, no branching questions,
 no charts to configure. It answers one question at a time: *of these options, which do we choose?*
 
-It is also not an election system for anything legally binding. Public polls identify participants by
-a browser cookie, which is honest but weak — see [Guest participation](/docs/guest-participation) for
-exactly what that does and does not prevent.
+It is also not an election system for anything legally binding. Taking part requires an account, which
+raises the cost of voting twice without removing it — see
+[Accounts and participation](/docs/accounts-and-participation) for exactly what that does and does not
+prevent.
 
 ## When to use which access mode
 
 | | Public poll | Private poll |
 | --- | --- | --- |
-| Who can take part | anyone holding the link | only people you invite |
-| Account needed | no | yes, with a confirmed email |
-| Identified by | a cookie in their browser | their account |
+| Who can read it | anyone, with no account | only the people you invite |
+| Who can take part | anyone with a confirmed account | only the people you invite |
+| Listed in the public directory | if you ask for it | never |
 | Duplicate votes | discouraged, not prevented | impossible |
 | Good for | open suggestions, low-stakes scheduling | board decisions, anything that must be right |
+
+Both kinds need an account to take part in; neither needs one to read. The difference that matters is
+**who is entitled to vote**: a public poll admits anybody who registers, a private poll admits exactly
+the accounts on its invitation list.
 
 The rule of thumb: **if it would matter that somebody voted twice, make the poll private.**
 

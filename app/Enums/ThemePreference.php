@@ -16,6 +16,19 @@ enum ThemePreference: string
     }
 
     /**
+     * The icon in the theme switcher. Named rather than drawn here so the SVG
+     * lives with every other icon in the application — see the icon component.
+     */
+    public function icon(): string
+    {
+        return match ($this) {
+            self::Light => 'sun',
+            self::Dark => 'moon',
+            self::System => 'monitor',
+        };
+    }
+
+    /**
      * The value rendered into the document's `data-theme` attribute. System mode
      * emits nothing so the stylesheet's `prefers-color-scheme` rules decide,
      * which keeps the first paint correct without any JavaScript.

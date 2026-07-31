@@ -10,8 +10,14 @@ use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
 /**
- * Every rule here is evaluated on the server for both authenticated users and
- * public guests. Blade only ever mirrors these decisions for presentation.
+ * Every rule here is evaluated on the server. Blade only ever mirrors these
+ * decisions for presentation.
+ *
+ * The nullability of the first parameter is the access model in miniature.
+ * `view` and `viewResults` accept `?User`, because reading a discoverable public
+ * poll and its published results needs no account. Everything else takes a plain
+ * `User`, so the Gate refuses a visitor without one before the method runs at
+ * all: participation requires an identity the platform can hold to account.
  *
  * An admin passes every ownership and invitation check: they see and administer
  * every poll on the platform. Two rules still apply to them, and both are worth
@@ -122,10 +128,14 @@ class PollPolicy
     /**
      * Whether this person is entitled to take part at all, regardless of phase.
      *
+     * The non-nullable `User` is the rule, not an oversight: taking part requires
+     * an account, so the Gate refuses a visitor without one before this method is
+     * even entered. Reading a poll is a separate question, answered by `view`.
+     *
      * Administering a poll is not the same as being entitled to vote in it, so an
      * admin gets no invitation here that they were not given.
      */
-    public function participate(?User $user, Poll $poll): Response
+    public function participate(User $user, Poll $poll): Response
     {
         $view = $this->view($user, $poll);
 
@@ -133,19 +143,18 @@ class PollPolicy
             return $view;
         }
 
-        if ($user !== null && ! $user->hasVerifiedEmail()) {
+        if (! $user->hasVerifiedEmail()) {
             return Response::deny(__('auth.verify_email.required'));
         }
 
-        if ($poll->isPrivate() && ! $poll->isOwnedBy($user)
-            && ($user === null || ! $poll->hasActiveInvitationFor($user))) {
+        if ($poll->isPrivate() && ! $poll->isOwnedBy($user) && ! $poll->hasActiveInvitationFor($user)) {
             return $this->hidden();
         }
 
         return Response::allow();
     }
 
-    public function submitOption(?User $user, Poll $poll): Response
+    public function submitOption(User $user, Poll $poll): Response
     {
         $participation = $this->participate($user, $poll);
 
@@ -162,7 +171,7 @@ class PollPolicy
             : Response::deny(__('options.errors.not_accepting'));
     }
 
-    public function submitBallot(?User $user, Poll $poll): Response
+    public function submitBallot(User $user, Poll $poll): Response
     {
         $participation = $this->participate($user, $poll);
 

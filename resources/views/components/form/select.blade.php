@@ -13,7 +13,8 @@
 
 <select
     {{ $attributes->merge($field)->merge([
-        'class' => 'block w-full rounded-md border border-line bg-raised px-3 py-2 text-sm text-ink '
+        'class' => 'block min-h-11 w-full rounded-lg border border-line bg-raised px-3 text-sm text-ink '
+            .'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus '
             .'aria-invalid:border-danger disabled:cursor-not-allowed disabled:bg-sunken disabled:text-subtle',
     ]) }}
 >

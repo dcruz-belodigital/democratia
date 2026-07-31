@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\NotificationCategory;
 use App\Enums\PollTransition;
 use App\Models\Poll;
 use App\Models\PollInvitation;
@@ -26,9 +27,15 @@ it('notifies people when they are invited to a private poll', function () {
     Notification::assertSentTo($invitee, PollInvitationNotification::class, function ($notification) use ($invitee) {
         $payload = $notification->toArray($invitee);
 
-        return $payload['title'] === __('notifications.poll_invitation.title')
-            && str_contains($payload['body'], 'Rui Owner')
-            && str_contains($payload['body'], 'Board decision');
+        /*
+         * The payload stores a translation key and its parameters rather than rendered
+         * text, so a reader who switches language sees their whole history in the new
+         * one. What is asserted here is therefore the key and the parameters.
+         */
+        return $payload['key'] === 'notifications.poll_invitation'
+            && $payload['category'] === NotificationCategory::Poll->value
+            && $payload['params']['owner'] === 'Rui Owner'
+            && $payload['params']['poll'] === 'Board decision';
     });
 });
 
@@ -87,7 +94,7 @@ it('stores an in-app notification a user can read', function () {
         ->assertSuccessful()
         ->assertSee(__('notifications.poll_invitation.title'))
         ->assertSee('Board decision')
-        ->assertSee(__('dashboard.notifications.unread'));
+        ->assertSee(__('notifications.unread'));
 });
 
 it('marks notifications as read', function () {
@@ -100,23 +107,26 @@ it('marks notifications as read', function () {
     $this->actingAs($invitee)
         ->from(route('notifications.index'))
         ->post(route('notifications.read'))
-        ->assertSessionHas('status', __('dashboard.notifications.marked_read'));
+        ->assertSessionHas('status', __('notifications.marked_all_read'));
 
     expect($invitee->fresh()->unreadNotifications()->count())->toBe(0);
 });
 
-it('notifies participants of a public poll but never guests', function () {
+it('notifies account holders of a public poll and nobody it has no address for', function () {
     Notification::fake();
 
     $owner = verifiedUser();
     $registered = verifiedUser();
 
     $poll = Poll::factory()->forOwner($owner)->publicVisibility()->collectingOptions()->create();
-    $options = optionsFor($poll, ['Alpha', 'Beta']);
+    optionsFor($poll, ['Alpha', 'Beta']);
 
-    // A registered participant and a guest participant.
     participantFor($poll, $registered);
-    $this->post(route('poll.participant.store', $poll), ['display_name' => 'Guest Visitor']);
+
+    // A participant from before accounts were required. Democratia holds no
+    // contact details for them, so they are silently skipped rather than failing
+    // the whole notification pass.
+    legacyGuestParticipantFor($poll);
 
     $this->actingAs($owner)->post(route('polls.transitions.store', [
         'poll' => $poll,
@@ -134,10 +144,11 @@ it('shows the unread count in the navigation', function () {
 
     $this->actingAs($owner)->post(route('polls.invitations.store', $poll), ['invitee_ids' => [$invitee->getKey()]]);
 
+    // The count is on the bell: capped in the badge, exact in the accessible label.
     $this->actingAs($invitee)
         ->get(route('dashboard'))
         ->assertSuccessful()
-        ->assertSee(trans_choice('dashboard.notifications.unread_count', 1, ['count' => 1]));
+        ->assertSee(trans_choice('notifications.bell.with_unread', 1, ['count' => 1]));
 });
 
 it('reports the invitation in the poll activity log', function () {

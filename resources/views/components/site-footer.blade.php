@@ -5,6 +5,12 @@
             <p class="max-w-xl text-xs text-muted">{{ __('app.footer.privacy_note') }}</p>
 
             <nav class="flex flex-wrap gap-4 pt-1 text-xs">
+                <a href="{{ route('polls.public.index') }}" class="text-muted underline underline-offset-4 hover:text-ink">
+                    {{ __('app.nav.public_polls') }}
+                </a>
+                <a href="{{ route('rankings.index') }}" class="text-muted underline underline-offset-4 hover:text-ink">
+                    {{ __('app.nav.rankings') }}
+                </a>
                 <a href="{{ route('docs.index') }}" class="text-muted underline underline-offset-4 hover:text-ink">
                     {{ __('docs.collections.documentation.label') }}
                 </a>
@@ -14,6 +20,17 @@
             </nav>
         </div>
 
-        <x-preferences-form />
+        {{--
+            The last release, as a date. Democratia has no product version — see
+            App\Support\ReleaseInformation for why — and this is the only place in
+            the interface that states when it last shipped.
+        --}}
+        @if ($releasedOn = app(App\Support\ReleaseInformation::class)->formatted())
+            <p class="text-xs text-subtle">
+                <a href="{{ route('changelog.index') }}" class="underline underline-offset-4 hover:text-ink">
+                    {{ __('releases.last_released', ['date' => $releasedOn]) }}
+                </a>
+            </p>
+        @endif
     </div>
 </footer>

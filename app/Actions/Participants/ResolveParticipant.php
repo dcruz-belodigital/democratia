@@ -15,40 +15,39 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The one place a Participant is looked up or created, so authenticated users
- * and public guests reach the identical voting domain.
+ * The one place a Participant is looked up or created.
+ *
+ * Taking part in a poll requires an account, so the authoritative participant
+ * identity is a User. The `User` type on both methods is what makes anonymous
+ * participation unrepresentable rather than merely unrouted.
+ *
+ * Participant rows written before that rule existed are identified by a hashed
+ * browser token and have no `user_id`. They are still read — their ballots still
+ * count and still carry a name — but nothing here can create another one. See
+ * docs/architecture.md.
  */
 class ResolveParticipant
 {
     public function __construct(private readonly LogPollActivity $log) {}
 
     /**
-     * Finds the participant for this identity without creating one.
+     * Finds this account's participant record without creating one.
      */
-    public function existing(Poll $poll, ?User $user, ?string $guestToken): ?Participant
+    public function existing(Poll $poll, User $user): ?Participant
     {
-        if ($user !== null) {
-            return $poll->participants()->whereBelongsTo($user)->first();
-        }
-
-        if ($guestToken === null) {
-            return null;
-        }
-
-        return $poll->participants()
-            ->where('guest_token_hash', Participant::hashGuestToken($guestToken))
-            ->first();
+        return $poll->participants()->whereBelongsTo($user)->first();
     }
 
     /**
-     * Finds or creates the participant. A registered user needs no display name
-     * because their account provides one; a guest must supply one.
+     * Finds or creates this account's participant record. No display name is
+     * accepted: the account provides it, so a participant can never present a
+     * name its owner has not set on their own profile.
      *
      * @throws PollAtParticipantCapacity
      */
-    public function handle(Poll $poll, ?User $user, ?string $guestToken, ?string $displayName = null): Participant
+    public function handle(Poll $poll, User $user): Participant
     {
-        $existing = $this->existing($poll, $user, $guestToken);
+        $existing = $this->existing($poll, $user);
 
         if ($existing !== null) {
             return $existing;
@@ -60,11 +59,9 @@ class ResolveParticipant
 
         $attributes = [
             'poll_id' => $poll->getKey(),
-            'user_id' => $user?->getKey(),
-            'guest_token_hash' => $user === null && $guestToken !== null
-                ? Participant::hashGuestToken($guestToken)
-                : null,
-            'display_name' => $displayName ?? $user?->name ?? '',
+            'user_id' => $user->getKey(),
+            'guest_token_hash' => null,
+            'display_name' => $user->name,
             'first_seen_at' => CarbonImmutable::now(),
         ];
 
@@ -77,17 +74,11 @@ class ResolveParticipant
                 return $participant;
             });
         } catch (UniqueConstraintViolationException) {
-            // Two concurrent requests raced to join; the database decided which
-            // one won, so return the record that exists now.
-            return $this->existing($poll, $user, $guestToken)
+            // Two concurrent requests raced to join; the unique index on
+            // (poll_id, user_id) decided which one won, so return the row that
+            // exists now rather than reporting a failure to either.
+            return $this->existing($poll, $user)
                 ?? throw new PollAtParticipantCapacity;
         }
-    }
-
-    public function rename(Participant $participant, string $displayName): Participant
-    {
-        $participant->update(['display_name' => $displayName]);
-
-        return $participant;
     }
 }

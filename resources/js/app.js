@@ -3,6 +3,13 @@ import Alpine from 'alpinejs';
 /**
  * Every component reads its configuration from `data-*` attributes so no
  * translated copy or application state is duplicated inside this file.
+ *
+ * A component that reaches into its own markup uses `$root`, never `$el`. The two
+ * are the same element during `init()` and differ everywhere else: when a method is
+ * called from an expression on a descendant — `x-on:click="refresh()"` on a button,
+ * `x-on:change="recount()"` on a checkbox — Alpine binds `$el` to *that* element.
+ * A lookup rooted at `$el` then searches inside a button and finds nothing, which
+ * fails silently: the handler runs, the query is empty, and nothing happens.
  */
 
 /**
@@ -21,7 +28,7 @@ Alpine.data('rankingBallot', () => ({
     },
 
     rows() {
-        return Array.from(this.$el.querySelectorAll('[data-ranking-row]'));
+        return Array.from(this.$root.querySelectorAll('[data-ranking-row]'));
     },
 
     selectIn(row) {
@@ -34,7 +41,7 @@ Alpine.data('rankingBallot', () => ({
 
     /** Places the rows in the order their selected positions describe. */
     sortRows() {
-        const list = this.$el.querySelector('[data-ranking-list]');
+        const list = this.$root.querySelector('[data-ranking-list]');
         const ordered = this.rows().sort((a, b) => this.positionOf(a) - this.positionOf(b));
 
         ordered.forEach((row) => list.appendChild(row));
@@ -150,8 +157,8 @@ Alpine.data('approvalBallot', () => ({
     countTemplate: '',
 
     init() {
-        this.max = Number(this.$el.dataset.max || 1);
-        this.countTemplate = this.$el.dataset.countLabel || '';
+        this.max = Number(this.$root.dataset.max || 1);
+        this.countTemplate = this.$root.dataset.countLabel || '';
         this.recount();
     },
 
@@ -165,7 +172,7 @@ Alpine.data('approvalBallot', () => ({
     },
 
     boxes() {
-        return Array.from(this.$el.querySelectorAll('[data-approval-option]'));
+        return Array.from(this.$root.querySelectorAll('[data-approval-option]'));
     },
 
     get atLimit() {
@@ -184,13 +191,13 @@ Alpine.data('countdown', () => ({
     timer: null,
 
     init() {
-        this.deadline = Date.parse(this.$el.dataset.deadline);
+        this.deadline = Date.parse(this.$root.dataset.deadline);
         this.labels = {
-            day: this.$el.dataset.labelDay,
-            hour: this.$el.dataset.labelHour,
-            minute: this.$el.dataset.labelMinute,
-            second: this.$el.dataset.labelSecond,
-            elapsed: this.$el.dataset.labelElapsed,
+            day: this.$root.dataset.labelDay,
+            hour: this.$root.dataset.labelHour,
+            minute: this.$root.dataset.labelMinute,
+            second: this.$root.dataset.labelSecond,
+            elapsed: this.$root.dataset.labelElapsed,
         };
 
         this.tick();
@@ -235,12 +242,12 @@ Alpine.data('copyToClipboard', () => ({
     copied: false,
 
     async copy() {
-        const value = this.$el.dataset.value;
+        const value = this.$root.dataset.value;
 
         try {
             await navigator.clipboard.writeText(value);
         } catch {
-            const field = this.$el.querySelector('[data-copy-source]');
+            const field = this.$root.querySelector('[data-copy-source]');
 
             field?.select();
             document.execCommand('copy');
@@ -272,12 +279,233 @@ Alpine.data('confirmable', () => ({
     },
 }));
 
+/**
+ * The daily reward prompt shown once after signing in.
+ *
+ * Opened from the component's `x-init` rather than by a click, which is the one case
+ * where a dialog appearing unasked is the intent. `showModal()` gives focus trapping,
+ * Escape and an inert background from the platform.
+ *
+ * Dismissing is not a decision that needs remembering: the prompt is already once per
+ * sign-in, because the session flag is removed as it renders.
+ */
+Alpine.data('dailyRewardPrompt', () => ({
+    open() {
+        // Guarded: a dialog already open throws on a second showModal().
+        if (!this.$refs.dialog?.open) {
+            this.$refs.dialog?.showModal();
+        }
+    },
+
+    close() {
+        this.$refs.dialog?.close();
+    },
+}));
+
+/**
+ * A pop-up menu that manages its own focus.
+ *
+ * Opening moves focus to the first row so the keyboard lands inside the panel;
+ * closing puts focus back on the trigger, which is what stops a reader who
+ * pressed Escape from being dropped at the top of the document. Focus is not
+ * trapped: the template closes the menu when focus leaves it, so Tab walks out
+ * of the panel into the rest of the page.
+ */
+Alpine.data('menu', () => ({
+    open: false,
+
+    toggle() {
+        this.open ? this.close() : this.show();
+    },
+
+    show() {
+        this.open = true;
+
+        this.$nextTick(() => {
+            const first = this.$refs.panel?.querySelector(
+                'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+            );
+
+            first?.focus();
+        });
+    },
+
+    close() {
+        if (!this.open) {
+            return;
+        }
+
+        this.open = false;
+        this.$refs.trigger?.focus();
+    },
+}));
+
+/**
+ * A block of poll information that can be re-fetched on demand.
+ *
+ * Democratia has no live updates, and this does not add any: there is no interval,
+ * no reconnect, no background work. A person presses a button, the region asks the
+ * server for its own markup again, and it stops.
+ *
+ * Fetching HTML rather than JSON is the important choice. The server decides which
+ * actions a viewer may take, and those decisions move with the poll's status — so
+ * replacing the region wholesale is what stops a refreshed status appearing beside
+ * a stale button. The response comes from our own authorized endpoint, which
+ * re-runs every policy check.
+ *
+ * Every translated string arrives through `data-*` attributes, so no copy lives in
+ * this file.
+ */
+Alpine.data('refreshRegion', () => ({
+    busy: false,
+    failed: false,
+    error: '',
+
+    init() {
+        this.error = this.$root.dataset.error || '';
+    },
+
+    /**
+     * Sends the icon round once, however recently it last went.
+     *
+     * Done by hand rather than through `x-bind:class`, because restarting a CSS animation
+     * needs the element to *observe* the class leaving. Alpine flushes reactive effects on
+     * a scheduler, so setting a flag false and true again never reaches the DOM as two
+     * states — the animation is not considered new and a second press does nothing.
+     *
+     * Reading layout between the two calls is what forces that observation. It is not a
+     * timer: a frame-based version would stall exactly when frames do, so a reader who
+     * pressed refresh and switched tabs would come back to an icon that had never turned.
+     *
+     * Whether the motion happens at all stays in CSS — `motion-safe` on the class and the
+     * reduced-motion rule at the foot of app.css — so the preference is honoured in one
+     * place rather than two. The class name is carried on the element so the stylesheet
+     * and this file cannot disagree about it, and so Tailwind sees it in the template.
+     */
+    turn() {
+        const icon = this.$root.querySelector('[data-refresh-icon]');
+        const turnClass = icon?.dataset.turnClass;
+
+        if (!icon || !turnClass) {
+            return;
+        }
+
+        icon.classList.remove(turnClass);
+        icon.getBoundingClientRect();
+        icon.classList.add(turnClass);
+    },
+
+    async refresh() {
+        if (this.busy) {
+            return;
+        }
+
+        this.turn();
+
+        this.busy = true;
+        this.failed = false;
+
+        try {
+            const response = await fetch(this.$root.dataset.url, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/html' },
+                // Stated rather than relied on as a default: without the session cookie
+                // every one of these endpoints answers 403, and the failure would look
+                // like a bug in the fragment rather than a missing credential.
+                credentials: 'same-origin',
+            });
+
+            if (!response.ok) {
+                throw new Error(`${response.status} ${response.statusText}`);
+            }
+
+            // Replacing innerHTML discards the old subtree, so any Alpine component
+            // inside the region is torn down and re-initialised from the new markup.
+            this.$refs.content.innerHTML = await response.text();
+        } catch (reason) {
+            // A failed refresh leaves the last good markup in place. Showing stale
+            // information with an error beside it beats blanking the region.
+            this.failed = true;
+
+            // The reason goes to the console, not on screen. A reader cannot act on
+            // "403" — but swallowing it entirely, as this used to, makes a real failure
+            // impossible to diagnose from a screenshot.
+            console.error('[refresh]', this.$root.dataset.url, reason);
+        } finally {
+            this.busy = false;
+        }
+    },
+}));
+
+/**
+ * One temporary on-screen notification.
+ *
+ * Dismisses itself after five seconds, and pauses that countdown while the card is
+ * hovered or contains focus — somebody reading a card, or tabbing to its link,
+ * should not have it vanish mid-sentence.
+ *
+ * Nothing here builds a sentence: the text was rendered and translated by the
+ * server before this component ever ran.
+ */
+Alpine.data('flashNotification', () => ({
+    shown: true,
+    timer: null,
+    held: false,
+
+    init() {
+        this.start();
+    },
+
+    destroy() {
+        clearTimeout(this.timer);
+    },
+
+    start() {
+        clearTimeout(this.timer);
+        this.timer = setTimeout(() => this.dismiss(), 5000);
+    },
+
+    hold() {
+        this.held = true;
+        clearTimeout(this.timer);
+    },
+
+    release() {
+        this.held = false;
+        this.start();
+    },
+
+    dismiss() {
+        if (this.held) {
+            return;
+        }
+
+        this.shown = false;
+    },
+}));
+
+/**
+ * A message the reader can close.
+ *
+ * `shown` starts true rather than being read from the markup, which is the whole
+ * difference between this and `toggle`: an alert is on the page because the server put
+ * it there, so it must never be hidden for the instant it takes Alpine to decide
+ * otherwise. Nothing is remembered — a session flash is gone on the next request, so
+ * there is no state here worth keeping.
+ */
+Alpine.data('dismissible', () => ({
+    shown: true,
+
+    dismiss() {
+        this.shown = false;
+    },
+}));
+
 /** Simple toggle used for menus and progressive disclosure. */
 Alpine.data('toggle', () => ({
     shown: false,
 
     init() {
-        this.shown = this.$el.dataset.shown === 'true';
+        this.shown = this.$root.dataset.shown === 'true';
     },
 
     toggle() {
@@ -295,8 +523,8 @@ Alpine.data('pollForm', () => ({
     visibility: '',
 
     init() {
-        this.votingMethod = this.$el.dataset.votingMethod || '';
-        this.visibility = this.$el.dataset.visibility || '';
+        this.votingMethod = this.$root.dataset.votingMethod || '';
+        this.visibility = this.$root.dataset.visibility || '';
     },
 
     get needsApprovalLimit() {
@@ -318,11 +546,11 @@ Alpine.data('userSearch', () => ({
     debounce: null,
 
     init() {
-        this.endpoint = this.$el.dataset.endpoint;
-        this.minimum = Number(this.$el.dataset.minChars || 2);
+        this.endpoint = this.$root.dataset.endpoint;
+        this.minimum = Number(this.$root.dataset.minChars || 2);
 
         try {
-            this.chosen = JSON.parse(this.$el.dataset.chosen || '[]');
+            this.chosen = JSON.parse(this.$root.dataset.chosen || '[]');
         } catch {
             this.chosen = [];
         }
@@ -403,7 +631,7 @@ Alpine.data('markdownNav', () => ({
 
         this.visibleCount = 0;
 
-        this.$el.querySelectorAll('[data-nav-item]').forEach((item) => {
+        this.$root.querySelectorAll('[data-nav-item]').forEach((item) => {
             const matches = term === '' || (item.dataset.navTitle || '').includes(term);
 
             item.hidden = !matches;
@@ -414,7 +642,7 @@ Alpine.data('markdownNav', () => ({
         });
 
         // A section heading with nothing under it is noise.
-        this.$el.querySelectorAll('[data-nav-group]').forEach((group) => {
+        this.$root.querySelectorAll('[data-nav-group]').forEach((group) => {
             const anyVisible = Array.from(group.querySelectorAll('[data-nav-item]')).some((item) => !item.hidden);
 
             group.hidden = !anyVisible;

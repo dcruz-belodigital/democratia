@@ -15,7 +15,6 @@
             method="PUT"
             :option="$option"
             :submit-label="__('options.edit.submit')"
-            :name-editable="false"
         />
     </x-card>
 </x-layouts.app>

@@ -34,7 +34,7 @@
 
             <div class="mt-4 flex flex-wrap items-center gap-3">
                 <x-button
-                    :href="route('polls.index', ['scope' => App\Queries\Polls\PollIndexQuery::SCOPE_ALL])"
+                    :href="route('admin.polls.index')"
                     variant="secondary"
                     size="sm"
                 >
@@ -52,7 +52,7 @@
         <x-card :title="__('admin.overview.participation_title')">
             <dl class="grid gap-3 sm:grid-cols-3">
                 <x-stat :label="__('admin.stats.participants')" :value="$summary['participation']['participants']" />
-                <x-stat :label="__('admin.stats.guests')" :value="$summary['participation']['guests']" />
+                <x-stat :label="__('admin.stats.legacy_guests')" :value="$summary['participation']['legacy_guests']" />
                 <x-stat :label="__('admin.stats.ballots')" :value="$summary['participation']['ballots']" />
             </dl>
 

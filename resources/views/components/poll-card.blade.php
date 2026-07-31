@@ -5,57 +5,85 @@
 @php
     $viewer = auth()->user();
     $action = $presenter->primaryAction($poll, $viewer);
-    $role = $presenter->roleLabel($poll, $viewer);
+    $role = $presenter->role($poll, $viewer);
+    $participation = $presenter->participationState($poll, $viewer);
+    $needsAction = $presenter->needsAction($poll, $viewer);
     $deadline = $presenter->nextDeadline($poll);
-    $schedule = $presenter->scheduleLabel($poll);
     $isOwner = $poll->isOwnedBy($viewer);
 @endphp
 
-<article {{ $attributes->merge(['class' => 'flex flex-col gap-4 rounded-xl border border-line bg-raised p-5 shadow-card']) }}>
-    <div class="flex flex-wrap items-start justify-between gap-3">
+{{--
+    A poll card carries the six things that decide whether to open it: what it is,
+    what stage it is at, whether it wants something from the reader, who runs it,
+    when it closes, and one action.
+
+    Deliberately absent: the poll's settings. A card listing ballot-editing,
+    anonymity and submitter attribution takes longer to read than the poll takes
+    to open, and none of it changes the decision.
+--}}
+{{--
+    No highlight for a poll that wants something, matching the list view: the "You" badge
+    and the weight of the action button carry it. One feature written twice would
+    otherwise have to be switched off twice.
+--}}
+<article
+    {{ $attributes->merge(['class' => 'group relative flex flex-col gap-4 rounded-xl border border-line bg-raised p-5 shadow-card transition-shadow hover:shadow-overlay']) }}
+>
+    <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
             <h3 class="font-semibold tracking-tight">
-                <a href="{{ $action['url'] }}" class="hover:underline">{{ $poll->title }}</a>
+                {{--
+                    The whole card is the link target, via an overlay stretched from
+                    this anchor, so the card keeps exactly one accessible name.
+                --}}
+                <a href="{{ $action['url'] }}" class="after:absolute after:inset-0 after:content-['']">
+                    {{ $poll->title }}
+                </a>
             </h3>
-            @if ($role)
-                <p class="mt-1 text-xs text-subtle">{{ $role }}</p>
-            @endif
+
+            <p class="mt-1 truncate text-xs text-subtle">
+                {{ $isOwner ? __('polls.card.owned_by_you') : __('polls.card.run_by', ['name' => $poll->owner->name]) }}
+            </p>
         </div>
 
-        <x-poll-status-badge :status="$poll->status" />
+        <div class="flex shrink-0 items-start gap-1.5">
+            <x-poll-status-badge :status="$poll->status" />
+            <x-poll-pin-toggle :poll="$poll" />
+        </div>
     </div>
 
-    <div class="flex flex-wrap gap-1.5">
-        <x-badge>{{ $poll->visibility->label() }}</x-badge>
+    <div class="flex flex-wrap items-center gap-1.5">
+        @if ($needsAction)
+            <x-badge variant="warning">{{ __('polls.participation.needs_vote') }}</x-badge>
+        @elseif ($participation === App\Enums\PollParticipationState::Voted)
+            <x-badge variant="success">{{ __('polls.participation.voted') }}</x-badge>
+        @elseif ($role !== null)
+            <x-badge>{{ $role->label() }}</x-badge>
+        @endif
+
         <x-badge>{{ $poll->voting_method->label() }}</x-badge>
-        @if ($isOwner)
-            <x-badge>{{ trans_choice('options.count', $poll->options_count ?? 0, ['count' => $poll->options_count ?? 0]) }}</x-badge>
+
+        @if ($poll->isPrivate())
+            <x-badge>{{ $poll->visibility->label() }}</x-badge>
         @endif
     </div>
 
-    @if ($schedule)
-        <div class="space-y-1">
-            <p class="text-xs text-muted">{{ $schedule }}</p>
-            @if ($deadline)
-                <p class="text-xs text-subtle">
-                    <span class="font-medium">{{ __('polls.card.next_deadline') }}:</span>
-                    <x-countdown :deadline="$deadline" />
-                </p>
-            @endif
-        </div>
-    @endif
-
-    @if ($isOwner && $poll->status->acceptsBallots())
+    @if ($deadline)
         <p class="text-xs text-muted">
-            {{ __('polls.card.ballots_submitted', [
-                'count' => $poll->ballots_count ?? 0,
-                'total' => $poll->participants_count ?? 0,
-            ]) }}
+            <span class="font-medium">{{ __('polls.card.next_deadline') }}:</span>
+            {{ $presenter->formatted($poll, $deadline) }}
+            <span class="text-subtle">· <x-countdown :deadline="$deadline" /></span>
         </p>
     @endif
 
-    <div class="mt-auto flex flex-wrap gap-2 pt-1">
-        <x-button :href="$action['url']" size="sm" variant="secondary">{{ $action['label'] }}</x-button>
+    {{--
+        Raised above the stretched link so it stays clickable in its own right,
+        which is what lets one card have both a target and an explicit action.
+    --}}
+    <div class="relative z-10 mt-auto flex flex-wrap items-center gap-2 pt-1">
+        <x-button :href="$action['url']" :variant="$needsAction ? 'primary' : 'secondary'" size="sm">
+            {{ $action['label'] }}
+        </x-button>
 
         @if ($isOwner && $poll->hasPublishedResults())
             <x-button :href="route('polls.results.show', $poll)" size="sm" variant="ghost">

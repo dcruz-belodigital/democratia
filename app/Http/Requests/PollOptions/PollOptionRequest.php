@@ -12,6 +12,18 @@ use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 
+/**
+ * Shared validation for every way an option reaches the application.
+ *
+ * A subject is required and must survive normalisation. A description is
+ * optional and normalises to null when it is blank, so "no description" has one
+ * representation rather than three.
+ *
+ * Attribution is not a field. It is read from the authenticated account, and the
+ * rule set below has no key for it, so a client that posts one is not merely
+ * ignored by the form — the value never reaches validated data and therefore
+ * never reaches the model.
+ */
 abstract class PollOptionRequest extends FormRequest
 {
     /**
@@ -21,17 +33,17 @@ abstract class PollOptionRequest extends FormRequest
     {
         return [
             'subject' => ['required', 'string', 'max:160', new ContainsMeaningfulText],
-            'description' => ['required', 'string', 'max:2000', new ContainsMeaningfulText],
-            'submitted_by_name' => ['required', 'string', 'max:120', new ContainsMeaningfulText],
+            'description' => ['nullable', 'string', 'max:2000'],
         ];
     }
 
     protected function prepareForValidation(): void
     {
+        $description = trim((string) $this->input('description'));
+
         $this->merge([
             'subject' => Str::of((string) $this->input('subject'))->squish()->toString(),
-            'description' => trim((string) $this->input('description')),
-            'submitted_by_name' => Str::of((string) $this->input('submitted_by_name'))->squish()->toString(),
+            'description' => $description === '' ? null : $description,
         ]);
     }
 

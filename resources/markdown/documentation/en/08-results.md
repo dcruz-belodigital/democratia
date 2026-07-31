@@ -16,7 +16,7 @@ including the person who created the poll.
   poll, so a mistake in a controller cannot leak a number.
 
 What the organiser **can** see during voting is participation: how many people were invited, how many
-identified themselves, and how many submitted a ballot. Turnout is not secret; what people chose is.
+joined, and how many submitted a ballot. Turnout is not secret; what people chose is.
 
 ## Publishing
 
@@ -36,11 +36,13 @@ arbitrarily.
 | | Meaning |
 | --- | --- |
 | People invited | private polls only: how many were given access |
-| Identified participants | how many gave a name or signed in |
+| Participants | how many opened a ballot or contributed an option |
 | Ballots submitted | how many actually voted |
 
 **A table** of every option with its score. For ranked polls that is Borda points and first-place
-counts; for approval polls it is the approval count and the share of ballots.
+counts; for approval polls it is the approval count and the share of ballots. Each row also carries a bar
+showing its score as a proportion of the winner's, so the shape of the result is readable without doing
+arithmetic across rows.
 
 **For ranked polls, a distribution table** showing how many ballots put each option at each position.
 This is where you can see whether a winner was broadly liked or narrowly divisive.
@@ -56,8 +58,9 @@ Anonymous results are the default, and the results page says which mode is in fo
 - **Not anonymous.** The page additionally lists who took part and whether they voted — **never how they
   voted.** Individual ballots are never shown to anybody but their own owner.
 
-Guest participants appear by the display name they chose, marked as guests. Their identity token is
-never rendered anywhere.
+Participants are named from their account, so a renamed profile is reflected here. Anyone who took part
+before accounts were required appears by the display name they chose, labelled plainly as such rather
+than presented as a member of the platform. No identity token is ever rendered anywhere.
 
 ## Reproducibility
 

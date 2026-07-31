@@ -74,6 +74,12 @@ return [
         'unread' => 'Unread',
     ],
 
+    'search_placeholder' => 'Search by title',
+    'needs_action' => 'One poll is waiting for your vote.|:count polls are waiting for your vote.',
+    'show_needs_action' => 'Show those',
+    'empty' => 'Nothing here yet. Create a poll, or find one to take part in.',
+    'empty_filtered' => 'No polls match these filters.',
+
     'quick_actions' => [
         'heading' => 'Quick actions',
         'create_poll' => 'Create a poll',

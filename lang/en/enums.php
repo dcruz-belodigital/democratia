@@ -100,8 +100,8 @@ return [
         'users_invited' => 'People invited',
         'invitation_revoked' => 'Invitation revoked',
         'participant_joined' => 'Participant joined',
-        'ballot_submitted' => 'Ballot submitted',
-        'ballot_updated' => 'Ballot updated',
+        'ballot_submitted' => 'Vote submitted',
+        'ballot_updated' => 'Vote updated',
     ],
 
 ];

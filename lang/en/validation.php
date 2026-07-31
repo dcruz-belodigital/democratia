@@ -229,7 +229,7 @@ return [
         'voting_open_at' => 'voting opening',
         'voting_close_at' => 'voting closing',
         'publish_results_automatically' => 'automatic result publication',
-        'allow_ballot_edits' => 'ballot editing',
+        'allow_ballot_edits' => 'vote editing',
         'allow_participant_option_edits' => 'participant option editing',
         'show_option_submitter_names' => 'submitter names',
         'anonymous_results' => 'anonymous results',

@@ -9,9 +9,13 @@ independent: changing one never changes the other.
 
 ## Switching
 
-Both switchers are in the site header, and again in the footer so they are reachable from anywhere.
-They are ordinary forms, so they work with JavaScript disabled — with JavaScript, the dropdown submits
-as soon as you change it.
+Both live in the **account menu**, at the top right — the same two controls whether or not you are signed
+in. Theme is a segmented light / dark / system control; language is a list with the current choice
+checked.
+
+They are ordinary form posts, so each works with JavaScript disabled. The menu panel itself needs Alpine
+to open, so the same two controls also sit on your account page, which is the path to them without
+JavaScript.
 
 Changing either preference returns you to the page you were on.
 
@@ -20,12 +24,11 @@ Changing either preference returns you to the page you were on.
 The active language is resolved in this order, first match winning:
 
 1. **Your account preference**, if you are signed in.
-2. **An explicit choice this session**, for guests.
-3. **A long-lived cookie**, so a guest's choice survives a return visit.
+2. **An explicit choice this session**, for visitors without an account.
+3. **A long-lived cookie**, so that choice survives a return visit.
 4. **The application default**, English.
 
-Signed-in people can also set it on their account page, alongside the theme. Because it lives on the
-account, the choice follows you to every device you sign in from.
+Because a signed-in choice lives on the account, it follows you to every device you sign in from.
 
 URLs are not localised. `/polls/abc123` is the same address in both languages, so a link works for
 whoever you send it to and they see it in their own language.
@@ -42,9 +45,11 @@ which needs more than appending an "s".
 Two things stay in English by design: values stored in the database, and anything a developer reads
 (class names, route names, log messages).
 
-**These documentation pages are written in English.** Where a translation does not exist, the page is
-shown in English with a notice saying so — which is more honest than a half-translated page. The
-changelog is fully translated, and demonstrates the mechanism working.
+**These documentation pages are translated page by page.** The user-facing pages are available in both
+languages; the installation, configuration and developer pages are English only. A page with no
+translation is shown in English with a notice saying so, and the collection never shortens — every page
+stays reachable in every language, which is what makes translating them one at a time possible. The
+changelog is fully translated.
 
 ## How the theme is remembered
 

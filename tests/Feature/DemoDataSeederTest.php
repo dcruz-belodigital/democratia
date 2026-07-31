@@ -40,12 +40,35 @@ it('seeds the documented development accounts', function () {
     }
 });
 
-it('seeds both registered and guest participants', function () {
+it('seeds participants with accounts alongside one from before they were required', function () {
     $poll = Poll::where('status', PollStatus::CollectingOptions->value)->sole();
 
     expect($poll->participants()->whereNotNull('user_id')->count())->toBe(3)
         ->and($poll->participants()->whereNotNull('guest_token_hash')->count())->toBe(1)
         ->and($poll->options()->count())->toBe(4);
+});
+
+it('seeds a populated public directory', function () {
+    // A demo installation whose public directory is empty makes the feature look
+    // broken, so every public demo poll is advertised.
+    $listed = Poll::query()->publiclyListed()->count();
+
+    expect($listed)->toBeGreaterThan(0);
+
+    $this->get(route('polls.public.index'))
+        ->assertSuccessful()
+        ->assertSee(trans_choice('common.results.count', $listed, ['count' => $listed]));
+});
+
+it('never advertises the seeded private poll', function () {
+    $private = Poll::where('visibility', 'private')->sole();
+
+    expect($private->is_discoverable)->toBeFalse()
+        ->and($private->isPubliclyListed())->toBeFalse();
+
+    $this->get(route('polls.public.index'))
+        ->assertSuccessful()
+        ->assertDontSee($private->title);
 });
 
 it('seeds realistic ballots that produce a published result', function () {
@@ -69,7 +92,7 @@ it('renders every seeded poll for its owner and for a participant', function () 
 it('renders the seeded dashboards for every account, in both languages', function () {
     foreach (User::all() as $user) {
         $this->actingAs($user)->get(route('dashboard'))->assertSuccessful();
-        $this->actingAs($user)->get(route('polls.index'))->assertSuccessful();
+        $this->actingAs($user)->get(route('dashboard'))->assertSuccessful();
     }
 });
 

@@ -2,143 +2,157 @@
     $user = auth()->user();
 @endphp
 
+{{--
+    Two navigations, not one: the same links on both, so a page reachable on a
+    phone is reachable on a desktop. Language and theme live in the profile menu
+    for signed-in readers and in the visitor menu for everyone else, so there is
+    exactly one place to look either way.
+--}}
 <header class="border-b border-line bg-raised">
     <div class="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <x-brand />
 
         <nav aria-label="{{ __('app.nav.primary') }}" class="hidden items-center gap-1 md:flex">
+            {{--
+                Home is only a nav item for a visitor, for whom it is a destination worth
+                naming. Once signed in the dashboard is the place to return to, and the
+                logo already goes home — so a second link to it is just a wider nav bar.
+            --}}
+            @guest
+                <x-nav-link :href="route('home')" :active="request()->routeIs('home')">
+                    {{ __('app.nav.home') }}
+                </x-nav-link>
+            @endguest
+
             @auth
                 <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                     {{ __('app.nav.dashboard') }}
                 </x-nav-link>
-                <x-nav-link :href="route('polls.index')" :active="request()->routeIs('polls.index')">
-                    {{ __('app.nav.polls') }}
-                </x-nav-link>
-                <x-nav-link :href="route('polls.create')" :active="request()->routeIs('polls.create')">
-                    {{ __('app.nav.create_poll') }}
-                </x-nav-link>
+            @endauth
 
+            <x-nav-link :href="route('polls.public.index')" :active="request()->routeIs('polls.public.index')">
+                {{ __('app.nav.public_polls') }}
+            </x-nav-link>
+
+            @auth
+                <x-nav-link :href="route('rewards.index')" :active="request()->routeIs('rewards.*')">
+                    {{ __('app.nav.rewards') }}
+                </x-nav-link>
+            @endauth
+
+            <x-nav-link :href="route('rankings.index')" :active="request()->routeIs('rankings.*')">
+                {{ __('app.nav.rankings') }}
+            </x-nav-link>
+
+            {{--
+                The documentation is reached from the footer, not from here. The top bar
+                carries the things a reader came to *do*; reference material is what they
+                look for once, so it sits where reference material is looked for.
+            --}}
+
+            @auth
                 @if ($user->isAdmin())
                     <x-nav-link :href="route('admin.index')" :active="request()->routeIs('admin.*')">
                         {{ __('app.nav.admin') }}
                     </x-nav-link>
                 @endif
             @endauth
-
-            <x-nav-link :href="route('docs.index')" :active="request()->routeIs('docs.*')">
-                {{ __('app.nav.docs') }}
-            </x-nav-link>
         </nav>
 
         <div class="flex items-center gap-2">
-            <div x-data="toggle" class="relative hidden md:block">
-                <button
-                    type="button"
-                    x-on:click="toggle()"
-                    x-bind:aria-expanded="shown ? 'true' : 'false'"
-                    class="rounded-md border border-line px-2.5 py-1.5 text-sm font-medium text-muted hover:bg-sunken hover:text-ink"
-                >
-                    {{ __('app.language.label') }} · {{ __('app.theme.label') }}
-                </button>
-                <div
-                    x-show="shown"
-                    x-cloak
-                    x-on:click.outside="hide()"
-                    x-on:keydown.escape="hide()"
-                    class="absolute right-0 z-20 mt-2 rounded-lg border border-line bg-overlay p-4 shadow-overlay"
-                >
-                    <x-preferences-form />
-                </div>
-            </div>
-
             @auth
-                <a
-                    href="{{ route('notifications.index') }}"
-                    class="relative rounded-md border border-line px-2.5 py-1.5 text-sm font-medium text-muted hover:bg-sunken hover:text-ink"
-                >
-                    {{ __('app.nav.notifications') }}
-                    @if ($unreadNotificationCount > 0)
-                        <span class="ml-1 rounded-full bg-accent px-1.5 py-0.5 text-xs font-semibold text-accent-contrast">
-                            {{ $unreadNotificationCount }}
-                        </span>
-                        <span class="sr-only">
-                            {{ trans_choice('dashboard.notifications.unread_count', $unreadNotificationCount, ['count' => $unreadNotificationCount]) }}
-                        </span>
-                    @endif
-                </a>
+                {{-- Creating a poll is the primary action, so it stays visible. --}}
+                <x-button :href="route('polls.create')" size="sm" class="hidden lg:inline-flex">
+                    <x-icon name="plus" class="size-4" />
+                    {{ __('app.nav.create_poll') }}
+                </x-button>
 
-                <div x-data="toggle" class="relative">
-                    <button
-                        type="button"
-                        x-on:click="toggle()"
-                        x-bind:aria-expanded="shown ? 'true' : 'false'"
-                        aria-label="{{ __('app.nav.user_menu') }}"
-                        class="rounded-md border border-line px-2.5 py-1.5 text-sm font-medium hover:bg-sunken"
-                    >
-                        {{ Str::limit($user->name, 18) }}
-                    </button>
-                    <div
-                        x-show="shown"
-                        x-cloak
-                        x-on:click.outside="hide()"
-                        x-on:keydown.escape="hide()"
-                        class="absolute right-0 z-20 mt-2 w-56 rounded-lg border border-line bg-overlay p-2 shadow-overlay"
-                    >
-                        <a href="{{ route('profile.edit') }}" class="block rounded-md px-3 py-2 text-sm hover:bg-sunken">
-                            {{ __('app.nav.account') }}
-                        </a>
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-                            <button type="submit" class="block w-full rounded-md px-3 py-2 text-left text-sm hover:bg-sunken">
-                                {{ __('app.nav.logout') }}
-                            </button>
-                        </form>
-                    </div>
+                <x-notification-bell :count="$unreadNotificationCount" />
+
+                <div class="hidden md:block">
+                    <x-profile-menu />
                 </div>
             @endauth
 
             @guest
-                <a href="{{ route('login') }}" class="rounded-md px-3 py-1.5 text-sm font-medium text-muted hover:text-ink">
+                <div class="hidden md:block">
+                    <x-visitor-preferences-menu />
+                </div>
+
+                <a
+                    href="{{ route('login') }}"
+                    class="hidden min-h-10 items-center rounded-lg px-3 text-sm font-medium text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:inline-flex"
+                >
                     {{ __('app.nav.login') }}
                 </a>
-                <a
-                    href="{{ route('register') }}"
-                    class="rounded-md bg-accent px-3 py-1.5 text-sm font-semibold text-accent-contrast hover:bg-accent-hover"
-                >
-                    {{ __('app.nav.register') }}
-                </a>
+                <x-button :href="route('register')" size="sm">{{ __('app.nav.register') }}</x-button>
             @endguest
 
-            <div x-data="toggle" class="md:hidden">
+            {{-- Mobile menu --}}
+            <div x-data="menu" x-on:keydown.escape.prevent.stop="close()" class="md:hidden">
                 <button
                     type="button"
+                    x-ref="trigger"
                     x-on:click="toggle()"
-                    x-bind:aria-expanded="shown ? 'true' : 'false'"
-                    x-bind:aria-label="shown ? '{{ __('app.nav.close_menu') }}' : '{{ __('app.nav.open_menu') }}'"
-                    class="rounded-md border border-line px-2.5 py-1.5 text-sm font-medium"
+                    x-bind:aria-expanded="open ? 'true' : 'false'"
+                    x-bind:aria-label="open ? @js(__('app.nav.close_menu')) : @js(__('app.nav.open_menu'))"
+                    aria-controls="mobile-menu-panel"
+                    class="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-line text-muted hover:bg-sunken hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
-                    <span aria-hidden="true">☰</span>
+                    <x-icon name="menu" x-show="! open" />
+                    <x-icon name="close" x-show="open" x-cloak />
                 </button>
+
                 <div
-                    x-show="shown"
+                    id="mobile-menu-panel"
+                    x-ref="panel"
+                    x-show="open"
                     x-cloak
-                    class="absolute inset-x-0 z-20 mt-3 border-y border-line bg-overlay p-4 shadow-overlay"
+                    x-on:click.outside="close()"
+                    class="absolute inset-x-0 z-30 mt-3 max-h-[80dvh] overflow-y-auto border-y border-line bg-overlay shadow-overlay"
                 >
-                    <nav aria-label="{{ __('app.nav.primary') }}" class="flex flex-col gap-1">
+                    <nav aria-label="{{ __('app.nav.primary') }}" class="flex flex-col p-2">
+                        @guest
+                            <a href="{{ route('home') }}" class="flex min-h-11 items-center rounded-lg px-3 text-sm hover:bg-sunken">{{ __('app.nav.home') }}</a>
+                        @endguest
                         @auth
-                            <a href="{{ route('dashboard') }}" class="rounded-md px-3 py-2 text-sm hover:bg-sunken">{{ __('app.nav.dashboard') }}</a>
-                            <a href="{{ route('polls.index') }}" class="rounded-md px-3 py-2 text-sm hover:bg-sunken">{{ __('app.nav.polls') }}</a>
-                            <a href="{{ route('polls.create') }}" class="rounded-md px-3 py-2 text-sm hover:bg-sunken">{{ __('app.nav.create_poll') }}</a>
-                            <a href="{{ route('profile.edit') }}" class="rounded-md px-3 py-2 text-sm hover:bg-sunken">{{ __('app.nav.account') }}</a>
+                            <a href="{{ route('dashboard') }}" class="flex min-h-11 items-center rounded-lg px-3 text-sm hover:bg-sunken">{{ __('app.nav.dashboard') }}</a>
+                        @endauth
+                        <a href="{{ route('polls.public.index') }}" class="flex min-h-11 items-center rounded-lg px-3 text-sm hover:bg-sunken">{{ __('app.nav.public_polls') }}</a>
+                        <a href="{{ route('rankings.index') }}" class="flex min-h-11 items-center rounded-lg px-3 text-sm hover:bg-sunken">{{ __('app.nav.rankings') }}</a>
+                        @auth
                             @if ($user->isAdmin())
-                                <a href="{{ route('admin.index') }}" class="rounded-md px-3 py-2 text-sm hover:bg-sunken">{{ __('app.nav.admin') }}</a>
+                                <a href="{{ route('admin.index') }}" class="flex min-h-11 items-center rounded-lg px-3 text-sm hover:bg-sunken">{{ __('app.nav.admin') }}</a>
                             @endif
                         @endauth
-                        <a href="{{ route('docs.index') }}" class="rounded-md px-3 py-2 text-sm hover:bg-sunken">{{ __('app.nav.docs') }}</a>
                     </nav>
-                    <div class="mt-4 border-t border-line pt-4">
-                        <x-preferences-form />
-                    </div>
+
+                    @auth
+                        {{-- Creating a poll must stay easy to find on a phone. --}}
+                        <div class="border-t border-line p-3">
+                            <x-button :href="route('polls.create')" class="w-full">
+                                <x-icon name="plus" class="size-4" />
+                                {{ __('app.nav.create_poll') }}
+                            </x-button>
+                        </div>
+
+                        <div class="border-t border-line p-3">
+                            <x-profile-menu />
+                        </div>
+                    @endauth
+
+                    @guest
+                        <div class="border-t border-line p-3">
+                            <x-visitor-preferences-menu />
+                        </div>
+
+                        <div class="flex gap-2 border-t border-line p-3">
+                            <x-button :href="route('login')" variant="secondary" class="flex-1">
+                                {{ __('app.nav.login') }}
+                            </x-button>
+                            <x-button :href="route('register')" class="flex-1">{{ __('app.nav.register') }}</x-button>
+                        </div>
+                    @endguest
                 </div>
             </div>
         </div>

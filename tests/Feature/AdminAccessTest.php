@@ -7,7 +7,6 @@ use App\Enums\UserRole;
 use App\Models\Poll;
 use App\Models\PollInvitation;
 use App\Models\User;
-use App\Queries\Polls\PollIndexQuery;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
@@ -279,39 +278,39 @@ it('lists every poll on the platform under the admin scope', function () {
     Poll::factory()->privateVisibility()->voting()->create(['title' => 'Somebody else private']);
     Poll::factory()->draft()->create(['title' => 'Somebody else draft']);
 
-    // The ordinary scope still shows only what belongs to them.
+    // An admin's own dashboard is still personal: it is their collection, not
+    // the platform's, and no query parameter widens it.
     $this->actingAs($admin)
-        ->get(route('polls.index'))
+        ->get(route('dashboard'))
         ->assertSuccessful()
         ->assertDontSee('Somebody else public');
 
     $this->actingAs($admin)
-        ->get(route('polls.index', ['scope' => PollIndexQuery::SCOPE_ALL]))
+        ->get(route('admin.polls.index'))
         ->assertSuccessful()
         ->assertSee('Somebody else public')
         ->assertSee('Somebody else private')
         ->assertSee('Somebody else draft');
 });
 
-it('ignores the platform scope for a member', function () {
+it('refuses the platform-wide poll list to a member', function () {
     Poll::factory()->collectingOptions()->create(['title' => 'Somebody else public']);
 
     $this->actingAs(verifiedUser())
-        ->get(route('polls.index', ['scope' => PollIndexQuery::SCOPE_ALL]))
-        ->assertSuccessful()
-        ->assertDontSee('Somebody else public');
+        ->get(route('admin.polls.index'))
+        ->assertForbidden();
 });
 
-it('offers the platform scope in the filter only to admins', function () {
+it('offers the platform-wide poll list only to admins', function () {
     $this->actingAs(adminUser())
-        ->get(route('polls.index'))
+        ->get(route('admin.index'))
         ->assertSuccessful()
-        ->assertSee(__('admin.polls.all_scope'));
+        ->assertSee(__('admin.nav.all_polls'));
 
     $this->actingAs(verifiedUser())
-        ->get(route('polls.index'))
+        ->get(route('dashboard'))
         ->assertSuccessful()
-        ->assertDontSee(__('admin.polls.all_scope'));
+        ->assertDontSee(__('admin.nav.all_polls'));
 });
 
 it('reaches the management pages of a poll it does not own', function () {
@@ -396,7 +395,7 @@ it('deletes another owner\'s draft but not their published poll', function () {
     $draft = Poll::factory()->draft()->create();
     $live = Poll::factory()->voting()->create();
 
-    $this->actingAs($admin)->delete(route('polls.destroy', $draft))->assertRedirect(route('polls.index'));
+    $this->actingAs($admin)->delete(route('polls.destroy', $draft))->assertRedirect(route('dashboard'));
     $this->actingAs($admin)->delete(route('polls.destroy', $live))->assertForbidden();
 
     expect(Poll::whereKey($draft->getKey())->exists())->toBeFalse()

@@ -42,6 +42,8 @@ Democratia's own settings live in `config/democratia.php`.
 
 'default_timezone' => 'Europe/Lisbon',
 
+'released_at' => env('APP_RELEASED_AT'),
+
 'polls' => [
     'minimum_options' => 2,
     'maximum_options' => 100,
@@ -53,7 +55,8 @@ Democratia's own settings live in `config/democratia.php`.
 | Setting | What it controls |
 | --- | --- |
 | `locales` | Which languages the switcher offers. Adding one is described in [Language and theme](/docs/language-and-theme). |
-| `default_timezone` | The time zone pre-selected on the poll form. Each poll stores its own. |
+| `default_timezone` | The time zone pre-selected on the poll form. Each poll stores its own. It also decides when a [daily reward](/docs/daily-rewards) day rolls over. |
+| `released_at` | The date of the deployed release, as `YYYY-MM-DD`, shown in the footer. Leave it unset and the newest changelog entry's date is used. Democratia has no version number — see [staying up to date](/docs/staying-up-to-date). |
 | `minimum_options` | How many options a poll needs before voting can open. Below two, a vote is not a vote. |
 | `maximum_options` | A ceiling on submissions, so an open poll cannot be flooded. |
 | `public_id_length` | Characters in a participant link. 32 is roughly 190 bits; do not lower it. |
@@ -76,9 +79,10 @@ DB_USERNAME=democratia
 DB_PASSWORD=
 ```
 
-One thing worth knowing: guest participants rely on NULLs being distinct inside a unique index. That
-is true on SQLite, MySQL and PostgreSQL alike, which is why no partial or filtered index is needed and
-why the schema stays portable.
+One thing worth knowing: the participants table relies on NULLs being distinct inside a unique index,
+which is what lets participant records from before accounts were required coexist with current ones.
+That holds on SQLite, MySQL and PostgreSQL alike, so no partial or filtered index is needed and the
+schema stays portable.
 
 ## Mail
 
@@ -98,8 +102,8 @@ SESSION_SECURE_COOKIE=true
 SESSION_SAME_SITE=lax
 ```
 
-`SESSION_SECURE_COOKIE=true` matters. The guest participant cookie and the session cookie both carry
-identity; over plain HTTP they are readable in transit.
+`SESSION_SECURE_COOKIE=true` matters. The session cookie carries identity; over plain HTTP it is
+readable in transit.
 
 Then cache the framework's bootstrap:
 

@@ -21,7 +21,7 @@ return [
         'unverified' => 'Endereços não confirmados',
         'polls' => 'Votações',
         'participants' => 'Participantes',
-        'guests' => 'dos quais convidados',
+        'legacy_guests' => 'dos quais anteriores às contas',
         'ballots' => 'Boletins submetidos',
     ],
 
@@ -71,6 +71,11 @@ return [
     ],
 
     'polls' => [
+        'title' => 'Todas as votações',
+        'heading' => 'Todas as votações',
+        'subheading' => 'Todas as votações desta plataforma, seja quem for o organizador.',
+        'search_placeholder' => 'Pesquisar por título',
+        'empty' => 'Ainda não existem votações nesta plataforma.',
         'all_scope' => 'Tudo nesta plataforma',
         'admin_notice' => 'Está a ver esta votação como administrador e não como responsável.',
     ],

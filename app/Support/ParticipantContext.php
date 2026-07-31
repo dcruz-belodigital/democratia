@@ -5,44 +5,68 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Actions\Participants\ResolveParticipant;
+use App\Exceptions\PollAtParticipantCapacity;
 use App\Models\Participant;
 use App\Models\Poll;
-use Illuminate\Http\Request;
+use App\Models\User;
 
 /**
- * Resolves the participant behind a request, memoised per request and poll so a
- * page that asks several times still runs one query.
+ * Resolves the participant behind the current account, memoised per account and
+ * poll so a page that asks several times still runs one query.
  *
- * The cache is keyed by the request object as well as the poll, so a long-lived
- * instance can never answer one request with another request's identity.
+ * Only a *found* participant is memoised. "Not found" is deliberately not cached:
+ * it is the one answer that changes — the next thing the request does may be to
+ * create the record — and caching it once produced a page that redirected away
+ * from a ballot it had just accepted. A found participant, by contrast, cannot
+ * become un-found within a request.
+ *
+ * A visitor with no account has no participant record and never can, which is why
+ * a null user short-circuits before any query runs.
  */
 final class ParticipantContext
 {
-    /** @var array<string, Participant|null> */
+    /** @var array<string, Participant> */
     private array $resolved = [];
 
-    public function __construct(
-        private readonly ResolveParticipant $participants,
-        private readonly GuestTokenStore $guestTokens,
-    ) {}
+    public function __construct(private readonly ResolveParticipant $participants) {}
 
-    public function current(Request $request, Poll $poll): ?Participant
+    public function current(?User $user, Poll $poll): ?Participant
     {
-        $key = $this->key($request, $poll);
-
-        if (! array_key_exists($key, $this->resolved)) {
-            $this->resolved[$key] = $this->participants->existing(
-                $poll,
-                $request->user(),
-                $this->guestTokens->read($request),
-            );
+        if ($user === null) {
+            return null;
         }
 
-        return $this->resolved[$key];
+        $key = $this->key($user, $poll);
+
+        if (isset($this->resolved[$key])) {
+            return $this->resolved[$key];
+        }
+
+        $participant = $this->participants->existing($poll, $user);
+
+        if ($participant !== null) {
+            $this->resolved[$key] = $participant;
+        }
+
+        return $participant;
     }
 
     /**
-     * Drops the memo for a poll, after joining it for example.
+     * The participant for this account, creating one if this is their first act
+     * in the poll. Voting and contributing an option are both ways to join, so
+     * neither needs a separate step.
+     *
+     * @throws PollAtParticipantCapacity
+     */
+    public function resolve(User $user, Poll $poll): Participant
+    {
+        return $this->resolved[$this->key($user, $poll)] = $this->current($user, $poll)
+            ?? $this->participants->handle($poll, $user);
+    }
+
+    /**
+     * Drops the memo for a poll. Rarely needed now that `resolve()` keeps it
+     * correct, but kept for callers that change a participant behind its back.
      */
     public function forget(Poll $poll): void
     {
@@ -55,8 +79,8 @@ final class ParticipantContext
         }
     }
 
-    private function key(Request $request, Poll $poll): string
+    private function key(User $user, Poll $poll): string
     {
-        return spl_object_id($request).':'.$poll->getKey();
+        return $user->getKey().':'.$poll->getKey();
     }
 }

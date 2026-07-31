@@ -21,7 +21,8 @@ it('does not list other people\'s public polls anywhere', function () {
         ->assertSuccessful()
         ->assertDontSee('Someone else\'s poll');
 
-    $this->actingAs($stranger)->get(route('polls.index'))
+    // Nor in the public directory: this poll was never marked discoverable.
+    $this->actingAs($stranger)->get(route('polls.public.index'))
         ->assertSuccessful()
         ->assertDontSee('Someone else\'s poll');
 });

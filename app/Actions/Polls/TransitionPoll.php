@@ -6,6 +6,7 @@ namespace App\Actions\Polls;
 
 use App\Enums\PollStatus;
 use App\Enums\PollTransition;
+use App\Events\PollCancelled;
 use App\Events\PollPublished;
 use App\Events\PollResultsPublished;
 use App\Events\PollVotingClosed;
@@ -176,6 +177,7 @@ class TransitionPoll
             PollTransition::StartVoting => PollVotingOpened::dispatch($poll),
             PollTransition::CloseVoting => PollVotingClosed::dispatch($poll),
             PollTransition::PublishResults => PollResultsPublished::dispatch($poll),
+            PollTransition::Cancel => PollCancelled::dispatch($poll),
             default => null,
         };
     }

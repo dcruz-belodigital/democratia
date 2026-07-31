@@ -182,29 +182,60 @@ it('sends a voter with a locked ballot to their receipt instead of the form', fu
         ->assertRedirect(route('poll.receipt', $poll));
 });
 
-it('lets a public guest vote after giving a name', function () {
+it('sends a visitor with no account to sign in and remembers the ballot they wanted', function () {
+    [$poll] = votingPoll(verifiedUser(), ['Alpha', 'Beta']);
+
+    $this->get(route('poll.ballot.create', $poll))
+        ->assertRedirect(route('login'));
+
+    // The destination survives the detour, so signing in resumes the ballot
+    // rather than dropping the visitor on their dashboard.
+    expect(session('url.intended'))->toBe(route('poll.ballot.create', $poll));
+});
+
+it('refuses a ballot posted without an account', function () {
     [$poll, $options] = votingPoll(verifiedUser(), ['Alpha', 'Beta']);
 
-    $joined = $this->post(route('poll.participant.store', $poll), ['display_name' => 'Guest Visitor']);
+    $this->post(route('poll.ballot.store', $poll), [
+        'rankings' => [$options['Alpha']->id => 1, $options['Beta']->id => 2],
+    ])->assertRedirect(route('login'));
 
-    $this->withCookies(carriedCookies($joined))
+    expect($poll->ballots()->count())->toBe(0)
+        ->and($poll->participants()->count())->toBe(0);
+});
+
+it('names the voter from their account rather than from anything they submit', function () {
+    $voter = verifiedUser(['name' => 'Ana Ferreira']);
+    [$poll, $options] = votingPoll(verifiedUser(), ['Alpha', 'Beta']);
+
+    $this->actingAs($voter)
         ->post(route('poll.ballot.store', $poll), [
             'rankings' => [$options['Alpha']->id => 1, $options['Beta']->id => 2],
+            // Ignored: the participant record takes its name from the account.
+            'display_name' => 'Somebody Else',
         ])
         ->assertRedirect(route('poll.receipt', $poll));
 
     expect($poll->ballots()->count())->toBe(1)
-        ->and($poll->ballots()->sole()->participant->display_name)->toBe('Guest Visitor');
+        ->and($poll->ballots()->sole()->participant->display_name)->toBe('Ana Ferreira');
 });
 
-it('asks a nameless guest for a name before voting', function () {
+it('still counts a ballot cast before participation required an account', function () {
     [$poll, $options] = votingPoll(verifiedUser(), ['Alpha', 'Beta']);
+    $legacy = legacyGuestParticipantFor($poll, 'Visitor from the link');
 
-    $this->get(route('poll.ballot.create', $poll))
-        ->assertRedirect(route('poll.show', $poll))
-        ->assertSessionHas('error', __('ballots.errors.no_participant'));
+    $ballot = $poll->ballots()->create([
+        'participant_id' => $legacy->getKey(),
+        'submitted_at' => now(),
+    ]);
+    $ballot->preferences()->createMany([
+        ['poll_option_id' => $options['Alpha']->id, 'rank' => 1],
+        ['poll_option_id' => $options['Beta']->id, 'rank' => 2],
+    ]);
 
-    expect($poll->ballots()->count())->toBe(0);
+    expect($poll->ballots()->count())->toBe(1)
+        ->and($legacy->fresh()->isLegacyGuest())->toBeTrue()
+        ->and($legacy->fresh()->displayName())->toBe('Visitor from the link');
 });
 
 it('shows a receipt with the recorded ranking and no totals', function () {

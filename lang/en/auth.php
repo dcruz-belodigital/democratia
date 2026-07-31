@@ -85,7 +85,7 @@ return [
         'title' => 'Account',
         'heading' => 'Your account',
         'details_title' => 'Profile',
-        'details_subtitle' => 'Your name is shown next to options you submit and, when a poll is not anonymous, next to your ballot.',
+        'details_subtitle' => 'Your name is shown next to options you submit and, when a poll is not anonymous, next to your vote.',
         'details_saved' => 'Profile updated.',
         'email_changed_notice' => 'Changing your email address means confirming the new one before you can create polls or vote again.',
         'preferences_title' => 'Language and theme',

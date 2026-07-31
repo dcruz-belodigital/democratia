@@ -77,6 +77,11 @@
                 @endif
             </x-card>
 
+            {{-- The review summary belongs immediately above the publish action. --}}
+            @if ($poll->status === App\Enums\PollStatus::Draft)
+                <x-poll-review :poll="$poll" />
+            @endif
+
             @if ($transitions !== [])
                 <x-card :title="__('polls.show.lifecycle_title')">
                     <div class="flex flex-wrap gap-2">
@@ -115,15 +120,18 @@
         </div>
 
         <div class="space-y-6">
-            <x-card :title="__('polls.show.participation_title')">
-                <dl class="space-y-3">
-                    @if ($summary['invited'] !== null)
-                        <x-stat :label="__('polls.stats.invited')" :value="$summary['invited']" />
-                    @endif
-                    <x-stat :label="__('polls.stats.participants')" :value="$summary['participants']" />
-                    <x-stat :label="__('polls.stats.ballots')" :value="$summary['ballots']" />
-                    <x-stat :label="__('polls.stats.options')" :value="$summary['options']" />
-                </dl>
+            <x-card>
+                {{--
+                    Turnout changes while a poll runs, so it carries its own refresh.
+                    Counts only — never what anybody chose.
+                --}}
+                <x-refresh-region
+                    :url="route('poll.fragments.participation', $poll)"
+                    :label="__('refresh.participation')"
+                    :heading="__('polls.show.participation_title')"
+                >
+                    @include('polls.fragments.participation', ['poll' => $poll, 'summary' => $summary])
+                </x-refresh-region>
 
                 <p class="mt-4 text-xs text-subtle">{{ __('polls.show.participation_note') }}</p>
             </x-card>

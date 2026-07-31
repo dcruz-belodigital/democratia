@@ -112,13 +112,14 @@ class DemoDataSeeder extends Seeder
             $this->option($poll, $subject, $description, $index + 1, $participant);
         }
 
-        // A public guest, to show both kinds of participant in one poll.
-        $guest = $this->guestParticipant($poll, 'Visitor from the link', $now->subDay());
+        // One participant from before accounts were required, so the demo data
+        // covers the historical shape as well as the current one.
+        $guest = $this->legacyGuestParticipant($poll, 'Visitor from the link', $now->subDay());
 
         $this->option(
             $poll,
             'Peneda',
-            'Suggested by someone who opened the link: quieter than Gerês, harder to reach.',
+            'Suggested before accounts were required: quieter than Gerês, harder to reach.',
             count($proposals) + 1,
             $guest,
         );
@@ -326,15 +327,26 @@ class DemoDataSeeder extends Seeder
         $poll->visibility ??= PollVisibility::Public;
         $poll->option_mode ??= PollOptionMode::OwnerOnly;
         $poll->voting_method ??= VotingMethod::Ranking;
+
+        // Public demo polls are advertised as well as readable, so a freshly seeded
+        // installation has something in its public directory. A private poll is
+        // never listed, whatever is asked for here.
+        $poll->is_discoverable = (bool) ($attributes['is_discoverable'] ?? $poll->visibility->isPublic());
+
         $poll->save();
 
         return $poll;
     }
 
+    /**
+     * `submitted_by_name` is written only when there is no account to read the
+     * name from, which is the case for the one seeded participant that predates
+     * the account requirement. Everything else is attributed by user id.
+     */
     private function option(
         Poll $poll,
         string $subject,
-        string $description,
+        ?string $description,
         int $position,
         ?Participant $participant = null,
     ): PollOption {
@@ -343,6 +355,8 @@ class DemoDataSeeder extends Seeder
             'normalized_subject' => PollOption::normalizeSubject($subject),
         ]);
 
+        $submitterId = $participant?->user_id ?? ($participant === null ? $poll->owner_id : null);
+
         $option->forceFill([
             'poll_id' => $poll->getKey(),
             'subject' => $subject,
@@ -350,8 +364,8 @@ class DemoDataSeeder extends Seeder
             'description' => $description,
             'position' => $position,
             'participant_id' => $participant?->getKey(),
-            'submitted_by_user_id' => $participant?->user_id ?? $poll->owner_id,
-            'submitted_by_name' => $participant?->display_name ?? $poll->owner->name,
+            'submitted_by_user_id' => $submitterId,
+            'submitted_by_name' => $submitterId === null ? $participant?->display_name : null,
         ])->save();
 
         return $option;
@@ -409,15 +423,20 @@ class DemoDataSeeder extends Seeder
     }
 
     /**
-     * A public guest, identified only by the SHA-256 hash of a random token, so
-     * the demo data shows both kinds of participant side by side.
+     * A participant of the shape written before taking part required an account:
+     * no user, identified only by the SHA-256 hash of a browser token.
+     *
+     * The application can no longer create one of these. It is seeded on purpose
+     * so a freshly seeded database exercises the historical-data path — the
+     * option this participant contributed is still listed and still attributed,
+     * and their ballot would still count.
      */
-    private function guestParticipant(Poll $poll, string $displayName, CarbonImmutable $firstSeenAt): Participant
+    private function legacyGuestParticipant(Poll $poll, string $displayName, CarbonImmutable $firstSeenAt): Participant
     {
         return Participant::updateOrCreate(
             [
                 'poll_id' => $poll->getKey(),
-                'guest_token_hash' => Participant::hashGuestToken('demo-guest:'.$poll->getKey().':'.$displayName),
+                'guest_token_hash' => hash('sha256', 'demo-legacy-guest:'.$poll->getKey().':'.$displayName),
             ],
             ['display_name' => $displayName, 'first_seen_at' => $firstSeenAt],
         );

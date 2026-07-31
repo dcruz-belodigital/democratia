@@ -117,6 +117,22 @@
                 x-model="visibility"
             />
 
+            {{--
+                Discoverability is a second, narrower question than visibility, and
+                only public polls can answer it — so it appears with the choice it
+                qualifies and disappears when it cannot apply. The server enforces
+                the same rule, so a private poll cannot be listed by posting the
+                flag directly.
+            --}}
+            <div x-show="! needsInvitations" x-cloak class="rounded-lg border border-line bg-sunken p-4">
+                <x-form.checkbox
+                    name="is_discoverable"
+                    :label="__('polls.fields.is_discoverable')"
+                    :help="__('polls.fields.is_discoverable_help')"
+                    :checked="(bool) old('is_discoverable', $poll?->is_discoverable ?? false)"
+                />
+            </div>
+
             <div x-show="needsInvitations" x-cloak>
                 <x-invitee-picker :chosen="$chosenInvitees" />
             </div>
@@ -190,7 +206,7 @@
 
     <div class="flex flex-wrap gap-3">
         <x-button type="submit">{{ $submitLabel }}</x-button>
-        <x-button :href="$poll ? route('polls.show', $poll) : route('polls.index')" variant="secondary">
+        <x-button :href="$poll ? route('polls.show', $poll) : route('dashboard')" variant="secondary">
             {{ __('app.actions.cancel') }}
         </x-button>
     </div>

@@ -60,6 +60,33 @@ it('shows the winner, the totals and the ballot count', function () {
         ->assertSeeInOrder(['Alpha', 'Beta', 'Gamma']);
 });
 
+it('draws each score as a share of the winner\'s', function () {
+    [$poll] = publishedRankingPoll(['Alpha', 'Beta', 'Gamma'], [
+        ['Alpha' => 1, 'Beta' => 2, 'Gamma' => 3],
+        ['Alpha' => 1, 'Gamma' => 2, 'Beta' => 3],
+        ['Beta' => 1, 'Alpha' => 2, 'Gamma' => 3],
+    ]);
+
+    $response = $this->get(route('poll.results', $poll))->assertSuccessful();
+
+    // The winner's bar is full width and green; the rest are proportional. Hidden
+    // from assistive technology because the score beside it says the same thing.
+    expect($response->getContent())
+        ->toContain('width: 100%')
+        ->toContain('bg-success')
+        ->toContain('aria-hidden="true"');
+});
+
+it('draws no share bars when nothing was scored', function () {
+    $poll = Poll::factory()->resultsPublished()->create();
+    optionsFor($poll, ['Alpha', 'Beta']);
+
+    // No ballots, so every score is zero and a proportional bar is meaningless.
+    $this->get(route('poll.results', $poll))
+        ->assertSuccessful()
+        ->assertDontSee('width: 100%', escape: false);
+});
+
 it('shows the ranking distribution by position', function () {
     [$poll] = publishedRankingPoll(['Alpha', 'Beta'], [
         ['Alpha' => 1, 'Beta' => 2],

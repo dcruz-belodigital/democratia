@@ -7,7 +7,7 @@ return [
     'title' => 'Options',
     'heading' => 'Options',
     'manage_heading' => 'Manage options',
-    'manage_subheading' => 'Options become permanent as soon as voting starts, because ballots refer to them.',
+    'manage_subheading' => 'Options become permanent as soon as voting starts, because votes refer to them.',
 
     'count' => ':count option|:count options',
     'empty' => 'No options have been added yet.',
@@ -18,9 +18,8 @@ return [
         'subject' => 'Option',
         'subject_help' => 'A short name for what is being proposed.',
         'description' => 'Description',
-        'description_help' => 'Explain the option so participants can compare fairly. Plain text only.',
-        'submitted_by_name' => 'Your name',
-        'submitted_by_name_help' => 'Shown next to your option.',
+        'description_help' => 'Optional. Explain the option so participants can compare fairly. Plain text only.',
+        'attribution_note' => 'This will be credited to :name, the name on your profile.',
     ],
 
     'add' => [
@@ -47,6 +46,7 @@ return [
     ],
 
     'submitted_by' => 'Proposed by :name',
+    'submitted_by_unknown' => 'Submitter no longer on the platform',
     'submitted_by_you' => 'Proposed by you',
     'submitted_anonymously' => 'Submitter hidden',
     'your_option' => 'Your option',

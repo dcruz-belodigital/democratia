@@ -27,9 +27,12 @@ it('lets a guest switch to European Portuguese from the interface', function () 
         ->assertRedirect(route('home'))
         ->assertSessionHas('status', 'Idioma atualizado.');
 
+    // Asserted through the translator rather than against a literal, so editing
+    // the copy does not break the test that proves the locale switched.
     $this->get(route('home'))
         ->assertSuccessful()
-        ->assertSee('Decidir em conjunto, sem ruído.', escape: false);
+        ->assertSee(__('app.landing.hero_title', [], 'pt-PT'), escape: false)
+        ->assertDontSee(__('app.landing.hero_title', [], 'en'), escape: false);
 });
 
 it('persists a guest choice in the session and a cookie', function () {
@@ -86,7 +89,7 @@ it('renders every important page in both locales', function (string $locale) {
 
     $pages = [
         route('dashboard'),
-        route('polls.index'),
+        route('polls.public.index'),
         route('polls.create'),
         route('polls.show', $poll),
         route('polls.edit', $poll),

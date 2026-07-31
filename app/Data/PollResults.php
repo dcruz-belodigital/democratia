@@ -14,8 +14,8 @@ final readonly class PollResults
 {
     /**
      * @param  Collection<int, PollOption>  $options  keyed by option id
-     * @param  Collection<int, array{name: string, voted: bool, guest: bool}>  $participants
-     *                                                                                        empty when the poll is anonymous
+     * @param  Collection<int, array{name: string, voted: bool, legacy_guest: bool}>  $participants
+     *                                                                                               empty when the poll is anonymous
      */
     public function __construct(
         public Poll $poll,

@@ -74,6 +74,12 @@ return [
         'unread' => 'Não lida',
     ],
 
+    'search_placeholder' => 'Pesquisar por título',
+    'needs_action' => 'Uma votação está à espera do seu voto.|:count votações estão à espera do seu voto.',
+    'show_needs_action' => 'Mostrar essas',
+    'empty' => 'Ainda não há nada aqui. Crie uma votação ou encontre uma em que participar.',
+    'empty_filtered' => 'Nenhuma votação corresponde a estes filtros.',
+
     'quick_actions' => [
         'heading' => 'Ações rápidas',
         'create_poll' => 'Criar uma votação',

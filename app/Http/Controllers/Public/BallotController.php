@@ -6,39 +6,29 @@ namespace App\Http\Controllers\Public;
 
 use App\Actions\Ballots\SubmitApprovalBallot;
 use App\Actions\Ballots\SubmitRankingBallot;
-use App\Actions\Participants\ResolveParticipant;
 use App\Http\Requests\Ballots\StoreBallotRequest;
 use App\Models\Poll;
-use App\Support\GuestTokenStore;
+use App\Models\User;
 use App\Support\ParticipantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
+/**
+ * Casting and reviewing a ballot. Every route reaching this controller sits
+ * behind `auth`, so `$request->user()` is never null here: an unauthenticated
+ * visitor is sent to the sign-in page with this URL remembered as their intent.
+ */
 class BallotController
 {
-    public function create(
-        Request $request,
-        Poll $poll,
-        ParticipantContext $context,
-        ResolveParticipant $participants,
-        GuestTokenStore $guestTokens,
-    ): View|RedirectResponse {
+    public function create(Request $request, Poll $poll, ParticipantContext $context): View|RedirectResponse
+    {
         Gate::authorize('submitBallot', $poll);
 
-        $participant = $context->current($request, $poll);
-
-        if ($participant === null) {
-            if ($request->user() === null) {
-                return redirect()
-                    ->route('poll.show', $poll)
-                    ->with('error', __('ballots.errors.no_participant'));
-            }
-
-            $participant = $participants->handle($poll, $request->user(), $guestTokens->read($request));
-            $context->forget($poll);
-        }
+        // Opening the ballot is the moment someone joins a poll. There is no
+        // separate "join" step any more: the account already identifies them.
+        $participant = $context->resolve($this->user($request), $poll);
 
         $ballot = $participant->ballot()->with(['preferences', 'selections'])->first();
 
@@ -49,7 +39,9 @@ class BallotController
         return view('public.vote', [
             'poll' => $poll,
             'participant' => $participant,
-            'options' => $poll->options()->get(),
+            // The submitter is eager-loaded because the ballot credits options
+            // to their contributor; without it every option costs a query.
+            'options' => $poll->options()->with('submittedByUser:id,name')->get(),
             'existingRanks' => $ballot?->preferences
                 ->mapWithKeys(fn ($preference): array => [(int) $preference->poll_option_id => (int) $preference->rank])
                 ->all() ?? [],
@@ -66,24 +58,15 @@ class BallotController
         SubmitRankingBallot $submitRanking,
         SubmitApprovalBallot $submitApproval,
         ParticipantContext $context,
-        ResolveParticipant $participants,
-        GuestTokenStore $guestTokens,
     ): RedirectResponse {
-        $participant = $context->current($request, $poll);
-
-        if ($participant === null) {
-            if ($request->user() === null) {
-                return back()->with('error', __('ballots.errors.no_participant'));
-            }
-
-            $participant = $participants->handle($poll, $request->user(), $guestTokens->read($request));
-        }
+        $user = $this->user($request);
+        $participant = $context->resolve($user, $poll);
 
         $wasEdit = $participant->ballot()->exists();
 
         $poll->voting_method->isRanking()
-            ? $submitRanking->handle($poll, $participant, $request->toRankingInput(), $request->user())
-            : $submitApproval->handle($poll, $participant, $request->toApprovalInput(), $request->user());
+            ? $submitRanking->handle($poll, $participant, $request->toRankingInput(), $user)
+            : $submitApproval->handle($poll, $participant, $request->toApprovalInput(), $user);
 
         return redirect()
             ->route('poll.receipt', $poll)
@@ -98,7 +81,7 @@ class BallotController
     {
         Gate::authorize('participate', $poll);
 
-        $participant = $context->current($request, $poll);
+        $participant = $context->current($this->user($request), $poll);
         $ballot = $participant?->ballot()->with(['preferences.pollOption', 'selections.pollOption'])->first();
 
         if ($ballot === null) {
@@ -111,5 +94,14 @@ class BallotController
             'ballot' => $ballot,
             'canSeeResults' => Gate::allows('viewResults', $poll),
         ]);
+    }
+
+    /**
+     * The signed-in account. Guaranteed by the `auth` middleware on every route
+     * that reaches this controller; stated explicitly so the types agree.
+     */
+    private function user(Request $request): User
+    {
+        return $request->user() ?? abort(401);
     }
 }

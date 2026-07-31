@@ -219,17 +219,24 @@ it('lists participants when the owner turned anonymity off', function () {
         ->assertSee('Zelda Voter');
 });
 
-it('never exposes a guest identity token in published results', function () {
+it('names a historical guest in published results without exposing their token', function () {
     $owner = verifiedUser();
     $poll = Poll::factory()->forOwner($owner)->voting()->identifiedResults()->create();
     $options = optionsFor($poll, ['Alpha', 'Beta']);
 
-    $joined = $this->post(route('poll.participant.store', $poll), ['display_name' => 'Guest Visitor']);
-    $this->withCookies(carriedCookies($joined))->post(route('poll.ballot.store', $poll), [
-        'rankings' => [$options['Alpha']->id => 1, $options['Beta']->id => 2],
+    // A participant from before accounts were required. Their ballot still
+    // counts and their name is still shown; the token hash never leaves the row.
+    $legacy = legacyGuestParticipantFor($poll, 'Visitor from the link');
+    $ballot = $poll->ballots()->create([
+        'participant_id' => $legacy->getKey(),
+        'submitted_at' => now(),
+    ]);
+    $ballot->preferences()->createMany([
+        ['poll_option_id' => $options['Alpha']->id, 'rank' => 1],
+        ['poll_option_id' => $options['Beta']->id, 'rank' => 2],
     ]);
 
-    $hash = $poll->participants()->sole()->guest_token_hash;
+    $hash = $legacy->guest_token_hash;
 
     $poll->forceFill([
         'status' => PollStatus::ResultsPublished,
@@ -239,6 +246,7 @@ it('never exposes a guest identity token in published results', function () {
     $this->actingAs($owner)
         ->get(route('polls.results.show', $poll))
         ->assertSuccessful()
-        ->assertSee('Guest Visitor')
+        ->assertSee('Visitor from the link')
+        ->assertSee(__('results.participants.legacy_guest'))
         ->assertDontSee($hash);
 });

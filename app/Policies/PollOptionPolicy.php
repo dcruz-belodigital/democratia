@@ -19,14 +19,17 @@ class PollOptionPolicy
      * may change only their own option, only while collection is open, and only
      * when the poll allows it.
      *
+     * Changing an option is a participation action, so it requires an account and
+     * the `User` here is not nullable.
+     *
      * @param  Participant|null  $participant  the resolved participant for this request
      */
-    public function modify(?User $user, PollOption $option, ?Participant $participant = null): Response
+    public function modify(User $user, PollOption $option, ?Participant $participant = null): Response
     {
         $poll = $option->poll;
 
         // An admin curates options through the owner's path, on any poll.
-        if ($poll->isOwnedBy($user) || ($user !== null && $user->isAdmin())) {
+        if ($poll->isOwnedBy($user) || $user->isAdmin()) {
             return $this->polls->manageOptions($user, $poll);
         }
 

@@ -24,6 +24,7 @@ final readonly class PollConfiguration
         public ?string $description,
         public ?string $instructions,
         public PollVisibility $visibility,
+        public bool $isDiscoverable,
         public VotingMethod $votingMethod,
         public PollOptionMode $optionMode,
         public ?int $approvalSelectionLimit,
@@ -52,6 +53,10 @@ final readonly class PollConfiguration
             description: self::nullableText($data['description'] ?? null),
             instructions: self::nullableText($data['instructions'] ?? null),
             visibility: $visibility,
+            // Only a public poll can be advertised. Forcing this here rather than
+            // trusting the form means a private poll cannot be listed by posting
+            // the flag directly, whatever the interface last rendered.
+            isDiscoverable: $visibility->isPublic() && (bool) ($data['is_discoverable'] ?? false),
             votingMethod: $votingMethod,
             optionMode: PollOptionMode::from((string) $data['option_mode']),
             approvalSelectionLimit: $votingMethod->requiresSelectionLimit()
@@ -88,6 +93,7 @@ final readonly class PollConfiguration
             'description' => $this->description,
             'instructions' => $this->instructions,
             'visibility' => $this->visibility,
+            'is_discoverable' => $this->isDiscoverable,
             'voting_method' => $this->votingMethod,
             'option_mode' => $this->optionMode,
             'approval_selection_limit' => $this->approvalSelectionLimit,

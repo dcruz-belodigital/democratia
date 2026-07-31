@@ -5,7 +5,7 @@ declare(strict_types=1);
 return [
 
     'start' => 'Start voting',
-    'edit' => 'Change your ballot',
+    'edit' => 'Change your vote',
     'title' => 'Vote',
 
     'ranking' => [
@@ -22,14 +22,15 @@ return [
         'heading' => 'Choose the options you approve',
         'instructions_one' => 'Select exactly one option.',
         'instructions_many' => 'Select between one and :max options.',
+        'limit_reached' => 'That is the maximum. Clear one to choose another.',
         'selected_count' => ':count of :max selected',
         'submit' => 'Submit selection',
         'scoring_note' => 'Each option you select receives one point.',
     ],
 
     'confirm' => [
-        'heading' => 'Confirm your ballot',
-        'body' => 'Check your ballot below. :editable',
+        'heading' => 'Confirm your vote',
+        'body' => 'Check your vote below. :editable',
         'editable' => 'You can change it until voting closes.',
         'not_editable' => 'Once submitted it cannot be changed.',
         'submit' => 'Confirm and submit',
@@ -37,42 +38,40 @@ return [
     ],
 
     'receipt' => [
-        'title' => 'Ballot recorded',
-        'heading' => 'Your ballot was recorded',
+        'title' => 'Vote recorded',
+        'heading' => 'Your vote was recorded',
         'submitted_at' => 'Recorded on :date',
         'updated_at' => 'Last changed on :date',
-        'body_editable' => 'You may change your ballot until voting closes on :date.',
-        'body_final' => 'Your ballot is final.',
+        'body_editable' => 'You may change your vote until voting closes on :date.',
+        'body_final' => 'Your vote is final.',
         'results_note' => 'Results are not available yet. You will be able to see them once the organiser publishes them.',
         'results_available' => 'Results for this poll have been published.',
         'your_ranking' => 'Your ranking',
         'your_selection' => 'Your selection',
     ],
 
-    'submitted' => 'Your ballot was recorded.',
-    'updated' => 'Your ballot was updated.',
+    'submitted' => 'Your vote was recorded.',
+    'updated' => 'Your vote was updated.',
 
-    'guest' => [
-        'heading' => 'Tell us who you are',
-        'body' => 'Your name is shown with anything you submit. It identifies you to this browser only — it does not prove who you are.',
-        'name_label' => 'Display name',
-        'submit' => 'Continue',
-        'cookie_note' => 'We store a cookie in this browser so you can come back to what you submitted. Clearing it, or using another browser, starts a new participation.',
-        'joined' => 'Welcome, :name.',
-        'change_name' => 'Change name',
+    'sign_in' => [
+        'heading' => 'Sign in to take part',
+        'body' => 'Anyone can read this poll. Voting and suggesting options need an account, which is how each vote is counted exactly once and credited to the right person.',
+        'action' => 'Sign in to vote',
+        'register' => 'Create an account',
+        'returns_here' => 'You will come straight back to this poll.',
+        'joined' => 'You are taking part as :name.',
     ],
 
     'errors' => [
         'not_accepting' => 'Voting is not open for this poll right now.',
-        'already_submitted' => 'A ballot has already been recorded for you and this poll does not allow changes.',
+        'already_submitted' => 'A vote has already been recorded for you and this poll does not allow changes.',
         'incomplete_ranking' => 'Every option must be ranked exactly once.',
         'duplicate_option' => 'The same option was sent more than once.',
         'duplicate_rank' => 'Two options cannot share the same position.',
-        'unknown_option' => 'The ballot refers to an option that does not belong to this poll.',
+        'unknown_option' => 'The vote refers to an option that does not belong to this poll.',
         'too_few_selections' => 'Select at least one option.',
         'too_many_selections' => 'Select no more than :count option.|Select no more than :count options.',
-        'edits_not_allowed' => 'This poll does not allow ballots to be changed.',
-        'no_participant' => 'Tell us your name before voting.',
+        'edits_not_allowed' => 'This poll does not allow votes to be changed.',
     ],
 
 ];

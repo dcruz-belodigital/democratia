@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
+use App\DailyRewards\RewardSchedule;
 use App\Enums\PollStatus;
+use App\Models\DailyRewardClaim;
 use App\Models\Participant;
 use App\Models\Poll;
 use App\Models\PollOption;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
-use Illuminate\Support\Str;
-use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)
@@ -115,32 +115,23 @@ function optionsFor(Poll $poll, array $subjects): array
     return $options;
 }
 
-/**
- * The guest participant cookie a response set, decrypted, ready to hand to the
- * next request. The test client does not carry cookies between calls, but a
- * returning guest depends on exactly that.
- *
- * @return array<string, string>
- */
-function carriedCookies(TestResponse $response): array
+function participantFor(Poll $poll, User $user): Participant
 {
-    $name = (string) config('democratia.guest_cookie.name');
-    $cookie = $response->getCookie($name);
-
-    return $cookie === null || $cookie->getValue() === null
-        ? []
-        : [$name => $cookie->getValue()];
+    return Participant::factory()->forPoll($poll)->forUser($user)->create();
 }
 
-function participantFor(Poll $poll, ?User $user = null, ?string $guestToken = null): Participant
+/**
+ * A participant of the shape written before taking part required an account.
+ *
+ * Nothing in the application can produce one any more, so this is how tests
+ * assert that historical rows stay readable and keep counting towards results.
+ */
+function legacyGuestParticipantFor(Poll $poll, string $displayName = 'Visitor from the link'): Participant
 {
-    $factory = Participant::factory()->forPoll($poll);
-
-    if ($user !== null) {
-        return $factory->forUser($user)->create();
-    }
-
-    return $factory->guestWithToken($guestToken ?? Str::random(43))->create();
+    return Participant::factory()
+        ->forPoll($poll)
+        ->legacyGuest()
+        ->create(['display_name' => $displayName]);
 }
 
 /**
@@ -157,4 +148,42 @@ function votingPoll(User $owner, array $subjects, array $attributes = []): array
     expect($poll->fresh()->status)->toBe(PollStatus::Voting);
 
     return [$poll, $options];
+}
+
+/**
+ * Casts a ballot as each given user in a poll that is open for voting.
+ *
+ * @param  array<int, User>  $voters
+ * @param  array<string, PollOption>  $options
+ */
+function castBallots(Poll $poll, array $voters, array $options): void
+{
+    $subjects = array_keys($options);
+
+    foreach ($voters as $voter) {
+        test()->actingAs($voter)->post(route('poll.ballot.store', $poll), [
+            'rankings' => [
+                $options[$subjects[0]]->id => 1,
+                $options[$subjects[1]]->id => 2,
+            ],
+        ])->assertSessionHasNoErrors();
+    }
+}
+
+/**
+ * Records a daily reward claim on a past date, the way a real streak accumulates.
+ */
+function claimOn(User $user, string $date, int $streakDay): DailyRewardClaim
+{
+    $schedule = app(RewardSchedule::class);
+    $cycleDay = $schedule->cycleDay($streakDay);
+
+    return DailyRewardClaim::create([
+        'user_id' => $user->getKey(),
+        'claim_date' => $date,
+        'streak_day' => $streakDay,
+        'cycle_day' => $cycleDay,
+        'points' => $schedule->pointsForCycleDay($cycleDay),
+        'claimed_at' => CarbonImmutable::parse($date)->addHours(9),
+    ]);
 }

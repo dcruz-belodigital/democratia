@@ -13,9 +13,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
- * A participant is the single identity every voting rule is written against, so
- * authenticated users and public guests share one domain model. Exactly one of
- * `user_id` or `guest_token_hash` is set.
+ * A participant is the single identity every voting rule is written against.
+ *
+ * Every participant created today belongs to a `User`. Rows written before
+ * participation required an account instead carry `guest_token_hash`, the SHA-256
+ * of a browser cookie whose plaintext no longer exists anywhere. Those rows are
+ * read-only history: their ballots still count, `displayName()` still names them,
+ * and `isLegacyGuest()` is how the interface tells the two apart. Nothing in the
+ * application can create another one — see ResolveParticipant.
  */
 #[Hidden(['guest_token_hash'])]
 class Participant extends Model
@@ -33,15 +38,6 @@ class Participant extends Model
         return [
             'first_seen_at' => 'datetime',
         ];
-    }
-
-    /**
-     * The hash stored for a guest token. SHA-256 is appropriate here because the
-     * input is 32 bytes of cryptographic randomness, not a low-entropy secret.
-     */
-    public static function hashGuestToken(string $token): string
-    {
-        return hash('sha256', $token);
     }
 
     /** @return BelongsTo<Poll, $this> */
@@ -68,7 +64,12 @@ class Participant extends Model
         return $this->hasMany(PollOption::class);
     }
 
-    public function isGuest(): bool
+    /**
+     * Whether this record predates the account requirement. Kept because results
+     * that name their voters should not present a historical anonymous browser as
+     * though it were a member of the platform.
+     */
+    public function isLegacyGuest(): bool
     {
         return $this->user_id === null;
     }
@@ -76,6 +77,20 @@ class Participant extends Model
     public function isRegistered(): bool
     {
         return $this->user_id !== null;
+    }
+
+    /**
+     * The name to show for this participant. The linked account is preferred so a
+     * renamed profile is reflected everywhere; the stored value is a fallback for
+     * legacy guest rows, which have no account to read a name from.
+     */
+    public function displayName(): string
+    {
+        if ($this->user_id !== null && $this->relationLoaded('user') && $this->user !== null) {
+            return $this->user->name;
+        }
+
+        return (string) $this->display_name;
     }
 
     public function hasSubmittedBallot(): bool

@@ -19,6 +19,20 @@ class PollInvitationNotification extends PollNotification
         return 'poll_invitation';
     }
 
+    /**
+     * Carries the inviter's name as well as the poll's, which the shared base does
+     * not know about.
+     *
+     * @return array<string, string>
+     */
+    protected function params(): array
+    {
+        return [
+            ...parent::params(),
+            'owner' => $this->invitedBy->name,
+        ];
+    }
+
     protected function title(): string
     {
         return __($this->group().'.title');

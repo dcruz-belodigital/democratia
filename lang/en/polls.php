@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 return [
 
-    'index' => [
-        'title' => 'Polls',
-        'heading' => 'Polls',
-        'subheading' => 'Everything you own, were invited to, or have taken part in.',
-        'empty' => 'You have no polls yet.',
-        'empty_action' => 'Create your first poll',
+    'public' => [
+        'title' => 'Public polls',
+        'heading' => 'Public polls',
+        'subheading' => 'Polls open for anyone to read. Sign in to take part in one.',
+        'search_placeholder' => 'Search by title',
+        'empty' => 'No polls are listed publicly at the moment.',
+        'empty_filtered' => 'No public polls match these filters.',
+        'directory_note' => 'This directory lists only polls whose organiser chose to advertise them. Public polls shared by link alone are readable but not listed here, and private polls never appear.',
     ],
 
     'create' => [
@@ -23,7 +25,7 @@ return [
     'edit' => [
         'title' => 'Edit poll',
         'heading' => 'Poll settings',
-        'subheading' => 'Settings that would invalidate existing ballots are locked once voting has started.',
+        'subheading' => 'Settings that would invalidate existing votes are locked once voting has started.',
         'submit' => 'Save settings',
         'updated' => 'Poll settings saved.',
         'locked_notice' => 'Voting has started, so the voting method, the options and the schedule that has already elapsed can no longer change.',
@@ -33,6 +35,7 @@ return [
         'title' => 'Manage poll',
         'activity_title' => 'Activity',
         'activity_empty' => 'Nothing has happened yet.',
+        'status_title' => 'Stage',
         'participation_title' => 'Participation',
         'participation_note' => 'Option totals stay hidden until results are published — even from you.',
         'lifecycle_title' => 'Lifecycle',
@@ -56,6 +59,8 @@ return [
         'instructions' => 'Instructions for participants',
         'instructions_help' => 'Optional guidance shown on the option and voting screens.',
         'visibility' => 'Who can take part',
+        'is_discoverable' => 'List this poll in the public directory',
+        'is_discoverable_help' => 'Anyone can then find it by browsing. Leave this off to share it by link only — it stays readable to whoever you send the link to, but is not advertised anywhere.',
         'voting_method' => 'How people vote',
         'option_mode' => 'Who adds the options',
         'approval_selection_limit' => 'Maximum options a participant may approve',
@@ -70,7 +75,7 @@ return [
         'voting_close_at' => 'Voting closes',
         'publish_results_automatically' => 'Publish results automatically when voting closes',
         'publish_results_automatically_help' => 'Turn this off to publish the result yourself.',
-        'allow_ballot_edits' => 'Participants may change their ballot until voting closes',
+        'allow_ballot_edits' => 'Participants may change their vote until voting closes',
         'allow_participant_option_edits' => 'Participants may edit or withdraw their own option while collection is open',
         'show_option_submitter_names' => 'Show who submitted each option',
         'anonymous_results' => 'Keep results anonymous',
@@ -83,7 +88,7 @@ return [
         'basics' => 'What is being decided',
         'basics_help' => 'Give the poll a clear title so participants recognise it in their dashboard.',
         'method' => 'Voting method',
-        'method_help' => 'This cannot change once the first ballot is cast.',
+        'method_help' => 'This cannot change once the first vote is cast.',
         'schedule' => 'Schedule',
         'schedule_help' => 'Option collection must open before it closes, and voting must open after collection closes.',
         'access' => 'Access',
@@ -92,16 +97,62 @@ return [
         'behaviour_help' => 'These control what participants may change after they have taken part.',
     ],
 
+    'roles' => [
+        'owner' => 'You own this',
+        'invited' => 'You were invited',
+        'participant' => 'You took part',
+    ],
+
+    'participation' => [
+        'needs_vote' => 'Needs your vote',
+        'voted' => 'You have voted',
+        'not_started' => 'Not started',
+        'completed' => 'Finished',
+    ],
+
+    'review' => [
+        'heading' => 'Review before publishing',
+        'subheading' => 'Nobody else can reach this poll yet. Check that it says what you meant, then publish.',
+        'collection' => 'Collecting options',
+        'voting' => 'Voting',
+        'between' => ':from until :to',
+        'listed' => 'listed in the public directory',
+        'link_only' => 'shared by link only, not listed',
+        'options_open' => 'Participants may suggest options while collection is open.',
+        'options_owner_only' => 'Only you add options. Participants vote on the list you write.',
+        'ranking_all' => 'Voters must place every option in order, from best to worst.',
+        'approval_limit' => 'Voters may approve up to :count option.|Voters may approve up to :count options.',
+        'ballot_edits_allowed' => 'Voters may change their vote until voting closes.',
+        'ballot_edits_refused' => 'A vote is final once submitted.',
+        'results_anonymous' => 'Results show totals only, never who chose what.',
+        'results_named' => 'Results also list who took part and whether they voted — never how they voted.',
+        'submitters_shown' => 'Suggested options are credited to the person who proposed them.',
+        'submitters_hidden' => 'Suggested options are shown without their author.',
+        'results_automatic' => 'Results are published automatically when voting closes.',
+        'results_manual' => 'You publish the results yourself, when you are ready.',
+        'needs_options_owner' => 'Add at least :count option before voting can start. You have :current.|Add at least :count options before voting can start. You have :current.',
+        'needs_options_participants' => 'Voting needs at least :count option, and you have :current. Participants can suggest them during collection.|Voting needs at least :count options, and you have :current. Participants can suggest them during collection.',
+    ],
+
+    'list' => [
+        'poll' => 'Poll',
+        'stage' => 'Stage',
+        'you' => 'You',
+        'action' => 'Action',
+    ],
+
     'card' => [
         'owner' => 'You own this poll',
         'participant' => 'You were invited',
         'voted' => 'You have voted',
         'next_deadline' => 'Next deadline',
         'no_deadline' => 'No upcoming deadline',
+        'owned_by_you' => 'You run this poll',
+        'run_by' => 'Run by :name',
         'action_publish' => 'Review and publish',
         'action_add_options' => 'Add options',
         'action_vote' => 'Vote now',
-        'action_edit_ballot' => 'Change your ballot',
+        'action_edit_ballot' => 'Change vote',
         'action_view_results' => 'See results',
         'action_manage' => 'Manage',
         'action_open' => 'Open',
@@ -112,7 +163,7 @@ return [
     'stats' => [
         'invited' => 'Invited',
         'participants' => 'Identified participants',
-        'ballots' => 'Ballots submitted',
+        'ballots' => 'Votes submitted',
         'options' => 'Options',
         'turnout' => 'Turnout',
     ],
@@ -150,7 +201,7 @@ return [
         ],
         'close-voting' => [
             'label' => 'Close voting now',
-            'confirmation' => 'Nobody will be able to vote or change their ballot after this. Continue?',
+            'confirmation' => 'Nobody will be able to vote or change their vote after this. Continue?',
             'done' => 'Voting closed.',
         ],
         'publish-results' => [
@@ -165,7 +216,7 @@ return [
         ],
         'cancel' => [
             'label' => 'Cancel poll',
-            'confirmation' => 'The poll will be closed permanently. Ballots already submitted are kept for the record. Continue?',
+            'confirmation' => 'The poll will be closed permanently. Votes already submitted are kept for the record. Continue?',
             'done' => 'Poll cancelled.',
         ],
     ],
@@ -181,19 +232,19 @@ return [
         'invited' => ':count person invited.|:count people invited.',
         'none_invited' => 'Nobody has been invited yet.',
         'revoke' => 'Revoke access',
-        'revoke_confirm' => 'This person will lose access to the poll. A ballot they already submitted is kept and still counts. Continue?',
+        'revoke_confirm' => 'This person will lose access to the poll. A vote they already submitted is kept and still counts. Continue?',
         'revoked' => 'Access revoked.',
         'already_invited' => 'Already invited',
         'selected' => 'Selected to invite',
         'remove_selection' => 'Remove from selection',
-        'ballot_kept_note' => 'Revoking access after a ballot exists keeps the ballot for audit integrity and blocks further changes.',
+        'ballot_kept_note' => 'Revoking access after a vote exists keeps the vote for audit integrity and blocks further changes.',
         'public_notice' => 'This poll is public, so invitations are not needed. Anyone with the link can take part.',
     ],
 
     'errors' => [
         'invalid_transition' => 'That is not possible while the poll is :status. Reload the page and try again.',
         'insufficient_options' => 'At least :count option is needed before voting can start.|At least :count options are needed before voting can start.',
-        'voting_method_locked' => 'The voting method cannot change because ballots have already been submitted.',
+        'voting_method_locked' => 'The voting method cannot change because votes have already been submitted.',
         'schedule_not_chronological' => 'The schedule must run in order: collection opens, collection closes, voting opens, voting closes.',
         'not_deletable' => 'Only drafts can be deleted. Cancel the poll instead.',
         'at_capacity' => 'This poll has reached its maximum number of participants.',
@@ -202,6 +253,14 @@ return [
 
     'timezones' => [
         'label' => 'Time zone',
+    ],
+
+    'pin' => [
+        'pin' => 'Pin to the top',
+        'unpin' => 'Unpin',
+        'pinned' => '“:title” is pinned to the top of your polls.',
+        'unpinned' => '“:title” is no longer pinned.',
+        'label' => 'Pinned',
     ],
 
 ];

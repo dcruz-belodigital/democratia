@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\CollectionViewMode;
 use App\Enums\PollInvitationStatus;
 use App\Enums\ThemePreference;
 use App\Enums\UserRole;
@@ -25,7 +26,7 @@ use Illuminate\Notifications\Notifiable;
  * adds `role=admin` to either form must not be able to escalate. The role is
  * changed only by ChangeUserRole, which authorizes first.
  */
-#[Fillable(['name', 'email', 'password', 'locale', 'theme'])]
+#[Fillable(['name', 'email', 'password', 'locale', 'theme', 'poll_view_mode', 'show_in_rankings'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
 {
@@ -38,6 +39,9 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     protected $attributes = [
         'role' => UserRole::Member->value,
         'theme' => ThemePreference::System->value,
+        'poll_view_mode' => CollectionViewMode::Card->value,
+        'show_in_rankings' => true,
+        'points_balance' => 0,
     ];
 
     /**
@@ -50,6 +54,9 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'password' => 'hashed',
             'role' => UserRole::class,
             'theme' => ThemePreference::class,
+            'poll_view_mode' => CollectionViewMode::class,
+            'show_in_rankings' => 'boolean',
+            'points_balance' => 'integer',
         ];
     }
 
@@ -69,6 +76,45 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function participants(): HasMany
     {
         return $this->hasMany(Participant::class);
+    }
+
+    /** @return HasMany<PollPin, $this> */
+    public function pollPins(): HasMany
+    {
+        return $this->hasMany(PollPin::class);
+    }
+
+    /** @return HasMany<UserAchievement, $this> */
+    public function achievements(): HasMany
+    {
+        return $this->hasMany(UserAchievement::class);
+    }
+
+    /** @return HasMany<DailyRewardClaim, $this> */
+    public function dailyRewardClaims(): HasMany
+    {
+        return $this->hasMany(DailyRewardClaim::class);
+    }
+
+    /**
+     * This account's points ledger. Authoritative: `points_balance` is a cache of
+     * the sum of these rows.
+     *
+     * @return HasMany<PointTransaction, $this>
+     */
+    public function pointTransactions(): HasMany
+    {
+        return $this->hasMany(PointTransaction::class);
+    }
+
+    /**
+     * The cached total. Equal to the ledger's sum by construction — every award and
+     * reversal moves both inside one transaction — and restatable from it with
+     * `php artisan points:rebuild-balances`.
+     */
+    public function points(): int
+    {
+        return (int) ($this->points_balance ?? 0);
     }
 
     #[Scope]
@@ -100,6 +146,19 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         return $query->where('role', $role->value);
     }
 
+    /**
+     * Accounts that may appear on the public leaderboard.
+     *
+     * Applied by the ranking query before anything the reader supplied, so an
+     * account that opted out cannot be surfaced by a search term, a period filter
+     * or a page number — it was never in the result set.
+     */
+    #[Scope]
+    protected function listedInRankings(Builder $query): Builder
+    {
+        return $query->where('show_in_rankings', true);
+    }
+
     public function preferredLocale(): ?string
     {
         return $this->locale;
@@ -108,6 +167,21 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function themePreference(): ThemePreference
     {
         return $this->theme ?? ThemePreference::System;
+    }
+
+    public function pollViewMode(): CollectionViewMode
+    {
+        return $this->poll_view_mode ?? CollectionViewMode::default();
+    }
+
+    /**
+     * Whether this account appears on the public leaderboard. Opting out hides
+     * the row from everybody else; it never affects the points themselves, and
+     * the account still sees its own standing.
+     */
+    public function appearsInRankings(): bool
+    {
+        return (bool) ($this->show_in_rankings ?? true);
     }
 
     public function role(): UserRole

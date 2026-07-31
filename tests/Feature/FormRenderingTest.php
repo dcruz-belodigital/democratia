@@ -100,22 +100,66 @@ it('renders a name attribute on every control behind authentication', function (
     ['publish_results_automatically'], ['allow_ballot_edits'], ['allow_participant_option_edits'],
     ['show_option_submitter_names'], ['anonymous_results'],
     // Option form
-    ['subject'], ['submitted_by_name'],
+    ['subject'],
     // Profile
-    ['locale'], ['theme'], ['current_password'], ['password_confirmation'],
+    ['poll_view_mode'], ['show_in_rankings'], ['current_password'], ['password_confirmation'],
 ]);
 
-it('renders a name attribute on the guest identity and admin forms', function () {
-    $poll = Poll::factory()->collectingOptions()->create();
+it('never leaves a Blade component name rendered as text', function (string $route) {
+    $html = $this->get($route)->assertSuccessful()->getContent();
 
-    expect(renderedControlNames($this->get(route('poll.show', $poll))->getContent()))
-        ->toContain('display_name');
+    /*
+     * A deleted or misspelled component does not raise an error — Blade emits its
+     * dotted view name as literal text, which is easy to ship unnoticed. This has
+     * happened twice in this codebase, so it is asserted rather than watched for.
+     */
+    expect($html)->not->toMatch('/\bcomponents\.[a-z0-9-]+(\.[a-z0-9-]+)*\b/');
+})->with([
+    fn () => route('home'),
+    fn () => route('login'),
+    fn () => route('register'),
+    fn () => route('password.request'),
+    fn () => route('polls.public.index'),
+    fn () => route('rankings.index'),
+    fn () => route('docs.show', 'introduction'),
+]);
 
+it('renders no component name as text on the authenticated pages either', function () {
+    $owner = verifiedUser();
+    $poll = Poll::factory()->forOwner($owner)->collectingOptions()->create();
+    optionsFor($poll, ['Alpha', 'Beta']);
+
+    foreach ([
+        route('dashboard'),
+        route('polls.create'),
+        route('polls.show', $poll),
+        route('polls.options.index', $poll),
+        route('profile.edit'),
+        route('poll.show', $poll),
+    ] as $route) {
+        $html = $this->actingAs($owner)->get($route)->assertSuccessful()->getContent();
+
+        expect($html)->not->toMatch('/\bcomponents\.[a-z0-9-]+(\.[a-z0-9-]+)*\b/');
+    }
+});
+
+it('renders a name attribute on the admin forms', function () {
     $admin = User::factory()->admin()->create();
 
     expect(renderedControlNames($this->actingAs($admin)
         ->get(route('admin.users.show', verifiedUser()))
         ->getContent()))->toContain('role');
+});
+
+it('offers a visitor no participation controls on a public poll', function () {
+    $poll = Poll::factory()->publicVisibility()->collectingOptions()->openToParticipants()->create();
+
+    $names = renderedControlNames($this->get(route('poll.show', $poll))->getContent());
+
+    // Nothing to fill in: the page invites the visitor to sign in instead.
+    expect($names)->not->toContain('display_name')
+        ->and($names)->not->toContain('subject')
+        ->and($names)->not->toContain('submitted_by_name');
 });
 
 /*
@@ -229,32 +273,36 @@ it('submits an option using only the fields the rendered form declares', functio
         $this->actingAs($owner)->get(route('polls.options.index', $poll))->getContent()
     );
 
-    foreach (['subject', 'description', 'submitted_by_name'] as $field) {
+    foreach (['subject', 'description'] as $field) {
         expect($names)->toContain($field);
     }
+
+    expect($names)->not->toContain('submitted_by_name');
 
     $this->actingAs($owner)
         ->post(route('polls.options.store', $poll), [
             'subject' => 'Serra da Estrela',
             'description' => 'Three hours by coach.',
-            'submitted_by_name' => $owner->name,
         ])
         ->assertSessionHasNoErrors();
 
     expect($poll->options()->count())->toBe(1);
 });
 
-it('joins a poll as a guest using only the fields the rendered form declares', function () {
-    $poll = Poll::factory()->collectingOptions()->create();
+it('asks a participant for nothing but a subject and a description', function () {
+    $poll = Poll::factory()->collectingOptions()->openToParticipants()->create();
 
-    $names = renderedControlNames($this->get(route('poll.show', $poll))->getContent());
+    $names = renderedControlNames($this->actingAs(verifiedUser())
+        ->get(route('poll.show', $poll))
+        ->getContent());
 
-    expect($names)->toContain('display_name');
-
-    $this->post(route('poll.participant.store', $poll), ['display_name' => 'Guest Visitor'])
-        ->assertRedirect(route('poll.show', $poll));
-
-    expect($poll->participants()->count())->toBe(1);
+    // Attribution is not a field, so there is nothing here to disagree with the
+    // account, and nothing for a crafted request to override.
+    expect($names)->toContain('subject')
+        ->and($names)->toContain('description')
+        ->and($names)->not->toContain('submitted_by_name')
+        ->and($names)->not->toContain('display_name')
+        ->and($names)->not->toContain('submitted_by_user_id');
 });
 
 /*

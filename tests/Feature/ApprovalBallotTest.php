@@ -188,6 +188,20 @@ it('shows a receipt listing the chosen options', function () {
         ->assertSee('Beta');
 });
 
+it('tells a voter when they have reached the selection limit', function () {
+    $voter = verifiedUser();
+    [$poll] = approvalPoll(['Alpha', 'Beta', 'Gamma'], limit: 2);
+
+    $response = $this->actingAs($voter)->get(route('poll.ballot.create', $poll))->assertSuccessful();
+
+    $response->assertSee(__('ballots.approval.limit_reached'))
+        ->assertSee(__('ballots.approval.selected_count', ['count' => 0, 'max' => 2]));
+
+    // The extra boxes are disabled at the limit as a courtesy. The server refuses
+    // an over-limit ballot regardless, which the rejection tests above cover.
+    expect($response->getContent())->toContain('atLimit');
+});
+
 it('shows the singular instruction when only one selection is allowed', function () {
     $voter = verifiedUser();
     [$poll] = approvalPoll(['Alpha', 'Beta'], limit: 1);

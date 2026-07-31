@@ -19,6 +19,8 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-dvh bg-sunken text-ink antialiased">
+    <x-flash-notifications />
+
     <div class="flex min-h-dvh flex-col items-center justify-center px-4 py-10 sm:px-6">
         <div class="w-full max-w-md">
             <div class="mb-8 flex justify-center">
@@ -40,11 +42,21 @@
                 </div>
             </div>
 
+            {{--
+                Language and theme are reachable before signing in, because somebody
+                who cannot read the form cannot fill it in. The same two controls the
+                account menu offers, in the same shape.
+            --}}
             <div class="mt-6 flex flex-col items-center gap-4">
-                <x-preferences-form class="justify-center" />
+                <div class="w-full max-w-56">
+                    <x-visitor-preferences-menu />
+                </div>
 
-                <a href="{{ route('home') }}" class="text-sm text-muted underline underline-offset-4 hover:text-ink">
-                    {{ __('app.actions.back') }}
+                <a
+                    href="{{ route('home') }}"
+                    class="inline-flex min-h-10 items-center rounded-lg px-3 text-sm text-muted underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                >
+                    {{ __('app.landing.back_home') }}
                 </a>
             </div>
         </div>

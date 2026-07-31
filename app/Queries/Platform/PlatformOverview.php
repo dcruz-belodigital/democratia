@@ -23,7 +23,7 @@ final class PlatformOverview
      * @return array{
      *     users: array{total: int, admins: int, unverified: int},
      *     polls: array{total: int, by_status: array<string, int>},
-     *     participation: array{participants: int, guests: int, ballots: int}
+     *     participation: array{participants: int, legacy_guests: int, ballots: int}
      * }
      */
     public function summary(): array
@@ -40,7 +40,7 @@ final class PlatformOverview
             ],
             'participation' => [
                 'participants' => Participant::count(),
-                'guests' => Participant::whereNull('user_id')->count(),
+                'legacy_guests' => Participant::whereNull('user_id')->count(),
                 'ballots' => Ballot::count(),
             ],
         ];

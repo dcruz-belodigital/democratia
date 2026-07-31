@@ -16,6 +16,10 @@ use Illuminate\Support\Str;
  */
 class PollOptionFactory extends Factory
 {
+    /**
+     * `submitted_by_name` is left null, matching what the application writes
+     * today: attribution is read through `submitted_by_user_id`.
+     */
     public function definition(): array
     {
         $subject = Str::of($this->faker->unique()->sentence(3))->rtrim('.')->toString();
@@ -24,7 +28,7 @@ class PollOptionFactory extends Factory
             'poll_id' => Poll::factory(),
             'submitted_by_user_id' => null,
             'participant_id' => null,
-            'submitted_by_name' => $this->faker->name(),
+            'submitted_by_name' => null,
             'subject' => $subject,
             'normalized_subject' => PollOption::normalizeSubject($subject),
             'description' => $this->faker->paragraph(),
@@ -45,12 +49,14 @@ class PollOptionFactory extends Factory
         ]);
     }
 
+    public function withoutDescription(): static
+    {
+        return $this->state(['description' => null]);
+    }
+
     public function submittedByUser(User $user): static
     {
-        return $this->state([
-            'submitted_by_user_id' => $user->getKey(),
-            'submitted_by_name' => $user->name,
-        ]);
+        return $this->state(['submitted_by_user_id' => $user->getKey()]);
     }
 
     public function submittedByParticipant(Participant $participant): static
@@ -58,8 +64,21 @@ class PollOptionFactory extends Factory
         return $this->state([
             'participant_id' => $participant->getKey(),
             'submitted_by_user_id' => $participant->user_id,
-            'submitted_by_name' => $participant->display_name,
             'poll_id' => $participant->poll_id,
+        ]);
+    }
+
+    /**
+     * An option of the shape written before attribution came from an account:
+     * a name snapshot and no linked user. Used to prove that historical rows are
+     * still credited correctly.
+     */
+    public function withLegacyAttribution(string $name): static
+    {
+        return $this->state([
+            'submitted_by_user_id' => null,
+            'participant_id' => null,
+            'submitted_by_name' => $name,
         ]);
     }
 

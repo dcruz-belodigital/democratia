@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Enums\PollParticipationState;
+use App\Enums\PollRole;
 use App\Enums\PollStatus;
 use App\Models\Poll;
 use App\Models\User;
@@ -108,17 +110,67 @@ final class PollCardPresenter
         };
     }
 
+    /**
+     * How this reader is connected to the poll.
+     *
+     * The relationships overlap — an owner may also have voted, an invitee may
+     * have taken part — so the strongest one wins and the reader sees one label
+     * rather than three. Reads the `viewer_*` aggregates from PollCardQuery, so a
+     * list of polls costs no query per row.
+     */
+    public function role(Poll $poll, ?User $user): ?PollRole
+    {
+        if ($user === null) {
+            return null;
+        }
+
+        if ($poll->isOwnedBy($user)) {
+            return PollRole::Owner;
+        }
+
+        if ($this->hasJoined($poll)) {
+            return PollRole::Participant;
+        }
+
+        return $poll->isPrivate() ? PollRole::Invited : null;
+    }
+
     public function roleLabel(Poll $poll, ?User $user): ?string
     {
-        if ($poll->isOwnedBy($user)) {
-            return __('polls.card.owner');
+        return $this->role($poll, $user)?->label();
+    }
+
+    /**
+     * Where this reader personally stands, which is not the same question as what
+     * phase the poll is in: a closed poll they never voted in is `Completed`, and
+     * an open one they have not answered is the only state that asks for anything.
+     */
+    public function participationState(Poll $poll, ?User $user): ?PollParticipationState
+    {
+        if ($user === null) {
+            return null;
         }
 
         if ($this->hasVoted($poll)) {
-            return __('polls.card.voted');
+            return PollParticipationState::Voted;
         }
 
-        return $poll->isPrivate() ? __('polls.card.participant') : null;
+        return match (true) {
+            $poll->status === PollStatus::Voting => PollParticipationState::NeedsVote,
+            in_array($poll->status, [PollStatus::Closed, PollStatus::ResultsPublished], true) => PollParticipationState::Completed,
+            $this->hasJoined($poll) => PollParticipationState::NotStarted,
+            default => null,
+        };
+    }
+
+    /**
+     * Whether the poll is waiting on something from this reader. Drives the "needs
+     * you" emphasis, which is the only thing on a card allowed to shout.
+     */
+    public function needsAction(Poll $poll, ?User $user): bool
+    {
+        return $this->participationState($poll, $user) === PollParticipationState::NeedsVote
+            && ! $poll->isOwnedBy($user);
     }
 
     public function formatted(Poll $poll, CarbonImmutable $moment): string
@@ -137,5 +189,10 @@ final class PollCardPresenter
     private function hasVoted(Poll $poll): bool
     {
         return (bool) ($poll->viewer_has_voted ?? false);
+    }
+
+    private function hasJoined(Poll $poll): bool
+    {
+        return (bool) ($poll->viewer_has_joined ?? false);
     }
 }
