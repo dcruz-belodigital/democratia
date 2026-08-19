@@ -22,6 +22,37 @@ asked to type a name beside it.
 
 The owner can always add options in either mode.
 
+## Approving what participants suggest
+
+A poll open to participants can also ask that the organiser approve each suggestion before it counts.
+It is off unless the organiser turns it on, and it applies only to suggestions from other people — the
+organiser's own options are live the moment they are written.
+
+While a suggestion is waiting:
+
+- only the person who made it and the poll's organiser can see it. Nobody else knows it exists;
+- it is not on the ballot, and it does not count towards the two options a poll needs before voting can
+  start;
+- the person who made it sees it on the poll page, marked as awaiting approval, so a suggestion never
+  simply vanishes into a form.
+
+The organiser accepts it, or does not. Refusing can carry a short reason, and either way the person who
+suggested it is told. Nothing is ever deleted: a suggestion that was refused, or that nobody got round
+to, keeps its place in the poll's record for the organiser and for administrators to read.
+
+**Approval outlives collection.** Suggestions stop being accepted at the collection deadline, but the
+organiser can go on approving what is already in the queue right up until voting opens. After that the
+options are fixed — for the same reason they are fixed for everyone else, because a ballot has to mean
+the same thing for the first voter as for the last.
+
+**Anything still waiting when voting starts never joins the poll.** If that leaves fewer than two
+approved options, voting does not start at all, and the organiser is told how many suggestions are
+waiting on them rather than being shown a count they can see is wrong.
+
+If the organiser turns the setting off again, everything still waiting is accepted at once — the
+setting going away means nothing needs approving. Refusals stand: turning the setting off does not
+unmake a decision that was already taken.
+
 ## Managing options as the owner
 
 The management screen lists every option with an inline edit form and a remove button, plus a **display

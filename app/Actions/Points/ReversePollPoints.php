@@ -31,20 +31,50 @@ class ReversePollPoints
      */
     public function handle(Poll $poll, string $reason): int
     {
-        $reversed = 0;
-        $metadata = ['reason' => $reason, 'poll_id' => (int) $poll->getKey()];
+        $metadata = $this->metadata($poll, $reason);
 
-        // Awards whose subject is the poll itself.
-        foreach ([PointRule::PollPublished, PointRule::PollCompleted] as $rule) {
-            $reversed += $this->reverse->forSubject($rule, $poll, $metadata);
-        }
+        // Publishing the poll is the one award that is about the poll existing at
+        // all rather than about it finishing, so it is only reversed here — where
+        // the poll is being taken out of circulation entirely.
+        return $this->reverse->forSubject(PointRule::PollPublished, $poll, $metadata)
+            + $this->reverseParticipation($poll, $metadata);
+    }
 
-        // Awards whose subject is one of the poll's options or ballots. Found
-        // through the metadata this poll's awards always carry, so a single query
-        // per rule covers every subject type without walking the relations.
-        $reversed += $this->reverseByPollMetadata($poll, $metadata);
+    /**
+     * Takes back only what the poll paid out for taking part in it: the owner's
+     * completion bonus and every award tied to an option or a ballot.
+     *
+     * This is what a poll rewound to an earlier phase needs. Its ballots are gone,
+     * so the credit they earned has to go with them, but the poll itself is still
+     * published and still running — reversing the publication award as well would
+     * charge the owner for a poll they never withdrew.
+     *
+     * @param  string  $reason  recorded on the reversal for audit; never shown publicly
+     * @return int how many awards were reversed
+     */
+    public function reverseParticipationAwards(Poll $poll, string $reason): int
+    {
+        return $this->reverseParticipation($poll, $this->metadata($poll, $reason));
+    }
 
-        return $reversed;
+    /**
+     * @param  array<string, mixed>  $metadata
+     */
+    private function reverseParticipation(Poll $poll, array $metadata): int
+    {
+        // The completion bonus has the poll itself as its subject; everything else
+        // is found through the metadata this poll's awards always carry, so a single
+        // query per rule covers every subject type without walking the relations.
+        return $this->reverse->forSubject(PointRule::PollCompleted, $poll, $metadata)
+            + $this->reverseByPollMetadata($poll, $metadata);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function metadata(Poll $poll, string $reason): array
+    {
+        return ['reason' => $reason, 'poll_id' => (int) $poll->getKey()];
     }
 
     /**

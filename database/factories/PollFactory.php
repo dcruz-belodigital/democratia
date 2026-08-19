@@ -163,6 +163,15 @@ class PollFactory extends Factory
         ]);
     }
 
+    /**
+     * Archived, and therefore hidden by the model's global scope. Composes with the
+     * phase states — `->closed()->archived()` is the ordinary case.
+     */
+    public function archived(): static
+    {
+        return $this->state(['archived_at' => CarbonImmutable::now()]);
+    }
+
     public function manualResultPublication(): static
     {
         return $this->state(['publish_results_automatically' => false]);

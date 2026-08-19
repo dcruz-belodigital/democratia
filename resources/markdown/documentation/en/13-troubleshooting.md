@@ -1,7 +1,7 @@
 ---
 title: Troubleshooting
 section: Reference
-summary: The problems people actually hit, and what each one usually means.
+summary: The problems people actually hit while running or taking part in a poll, and what each one usually means.
 ---
 
 ## "This poll is not accepting options right now"
@@ -23,27 +23,27 @@ opens the poll, so effectively immediately.
 
 ## A poll seems stuck in the wrong phase
 
-Phases are reconciled whenever a poll is accessed, so this is rare. To force it:
+Open the poll. Its phase is brought up to date whenever somebody looks at it, so this is usually all it
+takes.
 
-```bash
-php artisan polls:advance
-```
-
-If that changes nothing, check that the poll is not a **draft** — drafts never advance on their own, by
+If it still looks wrong, check that the poll is not a **draft** — drafts never advance on their own, by
 design. Publish it first.
 
 ## Nobody received a "voting has opened" email
 
 In order of likelihood:
 
-1. **No queue worker is running.** Notification emails are queued. Run `php artisan queue:work`.
-2. **The scheduler is not running.** Check the cron entry, or run `php artisan polls:advance`.
-3. **Mail is going to the log.** With `MAIL_MAILER=log`, mail lands in `storage/logs/laravel.log`. Watch
-   it with `php artisan pail`.
-4. **They took part before accounts were required.** Those participants receive no notifications —
-   Democratia has no address for them, only a cookie hash.
-5. **It was already sent.** Notifications are claimed once per poll, so they are never sent twice. Check
-   the recipient's in-app inbox.
+1. **They took part before accounts were required.** Those participants receive no notifications, because
+   Democratia has no way to reach them — see
+   [Accounts and participation](/docs/accounts-and-participation).
+2. **It was already sent.** Each announcement goes out once per poll and is never repeated, so check the
+   recipient's in-app notifications rather than their inbox.
+3. **The announcement was deliberately skipped**, because the entire voting window had already elapsed by
+   the time the poll caught up. Announcing that voting is open for a window that shut yesterday would be
+   a lie, so nothing is sent — see [The poll lifecycle](/docs/poll-lifecycle).
+
+If none of those fits, the installation itself may not be delivering mail. That is for whoever runs it to
+check; the repository's README covers it.
 
 ## "Page not found" for a poll that exists
 
@@ -93,39 +93,8 @@ surprising.
 
 ## The theme flashes the wrong colours
 
-It should not, because the theme is decided by the server before anything renders. If you see a flash,
-the stylesheet is probably not being served — check that `npm run build` has run and that
-`public/build/manifest.json` exists.
-
-## Tests fail in ways that make no sense
-
-If a batch of tests suddenly fails with CSRF errors ("Page Expired"), missing validation errors, or
-assertions about data you did not create, check whether the configuration is cached:
-
-```bash
-php artisan config:clear
-```
-
-A cached configuration overrides everything `phpunit.xml` sets. The suite then runs as `local` rather
-than `testing`, which switches CSRF checking back on and — far worse — points the tests at your
-development database instead of the in-memory one. `php artisan optimize` is the usual way to end up in
-that state.
-
-The suite now refuses to run at all when the configuration is cached, so this should announce itself
-rather than producing mystery failures.
-
-## "Unable to locate file in Vite manifest"
-
-Assets have not been built:
-
-```bash
-npm run build     # or: npm run dev
-```
-
-## `npm run build` fails with `styleText`
-
-An older Node is first on your `PATH`. Vite 8 needs Node 20 or newer. See
-[Installation](/docs/installation) for the one-line fix.
+It should not, because the theme is decided by the server before anything renders. If you do see a flash,
+the stylesheet is not reaching your browser — report it to whoever runs the installation.
 
 ## Two people voted from the same computer and one overwrote the other
 

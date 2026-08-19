@@ -57,12 +57,11 @@ A regra prática: **se fosse problemático alguém votar duas vezes, torne a vot
 5. **Resultados publicados.** Automaticamente, ou quando você decidir.
 
 Cada passo está descrito em [O ciclo de vida de uma votação](/docs/poll-lifecycle). Pode fazer a votação
-avançar manualmente em qualquer momento, e o agendador fá-lo por você se não o fizer.
+avançar manualmente em qualquer momento, e o calendário que definiu fá-lo por você se não o fizer.
 
 ## Para onde ir a seguir
 
 - É novo na plataforma? Comece por [Criar uma votação](/docs/creating-a-poll).
-- Vai configurar uma instalação? Vá a [Instalação](/docs/installation).
 - Quer saber como o resultado é calculado? Leia [Métodos de votação](/docs/voting-methods).
 - Vai administrar a instalação para outras pessoas? Leia
   [Perfis e administração](/docs/roles-and-administration).

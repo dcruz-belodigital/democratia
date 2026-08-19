@@ -64,8 +64,7 @@ arch('controllers are suffixed and hold no inheritance')
 
 arch('controllers stay thin: no direct database access')
     ->expect('App\Http\Controllers')
-    ->not->toUse(['Illuminate\Support\Facades\DB', 'Illuminate\Database\Query\Builder'])
-    ->ignoring('App\Http\Controllers\Polls\PollController');
+    ->not->toUse(['Illuminate\Support\Facades\DB', 'Illuminate\Database\Query\Builder']);
 
 arch('actions are actions')
     ->expect('App\Actions')
@@ -139,11 +138,122 @@ arch('lifecycle status changes go through the transition action alone')
         'App\Http\Controllers\Polls\PollTransitionController',
     ]);
 
+/*
+ * What may be voted on is a different question from what the poll has on record,
+ * and `$poll->options()` answers the second one.
+ *
+ * The files below decide the first: which options a ballot may name, which the
+ * scorers see, and which the ballot screen offers. An `options()` call in any of
+ * them would put an option nobody approved onto a ballot — silently, and only on
+ * polls that moderate, so no ordinary test would notice.
+ */
+it('asks for approved options alone wherever a vote is decided', function () {
+    $offenders = [];
+
+    $paths = [
+        app_path('Queries/Polls/PollResultsQuery.php'),
+        app_path('Http/Controllers/Public/BallotController.php'),
+        app_path('Actions/Points/AwardOptionAcceptedPoints.php'),
+    ];
+
+    foreach (Finder::create()->files()->in([app_path('Actions/Ballots'), app_path('Http/Requests/Ballots')])->name('*.php') as $file) {
+        $paths[] = $file->getRealPath();
+    }
+
+    foreach ($paths as $path) {
+        if (str_contains((string) file_get_contents($path), '->options()')) {
+            $offenders[] = basename($path);
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});
+
+/*
+ * The eager-load alias `hasEnoughOptionsToVote()` reads appears in one place, so a
+ * caller cannot load a count under a name that method does not consult and believe
+ * it has avoided a query — or, far worse, load the unfiltered `options_count` and
+ * have it answered with.
+ */
+it('names the approved-options count in one place only', function () {
+    $offenders = [];
+
+    $files = Finder::create()->files()->in(app_path())->name('*.php')
+        ->notName('Poll.php');
+
+    foreach ($files as $file) {
+        if (preg_match('/approvedOptions as approved_options_count/', $file->getContents()) === 1) {
+            $offenders[] = $file->getRelativePathname();
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});
+
 arch('the phase resolver is the single source of truth for time-driven phases')
     ->expect('App\Support\PollPhaseResolver')
     ->toOnlyBeUsedIn([
         'App\Actions\Polls\ReconcilePollStatus',
+        // A schedule an owner has just rewritten describes a phase the same way a
+        // schedule the clock has caught up with does, so the answer comes from the
+        // same place rather than from a second reading of the rules.
+        'App\Actions\Polls\RealignPollWithSchedule',
+        'App\Support\PollUpdateAnalyser',
+        // Deadline labels, not phase decisions: these two ask only which moment
+        // comes next so they can name a date.
         'App\Support\PollCardPresenter',
+        'App\Notifications\PollUpdatedNotification',
+    ]);
+
+/*
+ * Destroying a poll is not a thing any caller may reach for.
+ *
+ * SoftDeletes puts `forceDelete()` and `forceDestroy()` on the model, and both
+ * issue a bare `DELETE FROM polls` that leans on cascade ordering across sibling
+ * child tables — which is unspecified, and which the RESTRICT constraints from
+ * ballot rows to options turn into a foreign-key error for any poll that ever took
+ * a vote. PurgePoll exists to walk that graph in the one order that works, and it
+ * is the only place either method may appear.
+ */
+it('destroys a poll from PurgePoll alone', function () {
+    $offenders = [];
+
+    $files = Finder::create()
+        ->files()
+        ->in(app_path())
+        ->name('*.php')
+        ->notName('PurgePoll.php');
+
+    foreach ($files as $file) {
+        if (preg_match('/->forceDelete\(|::forceDestroy\(/', $file->getContents()) === 1) {
+            $offenders[] = $file->getRelativePathname();
+        }
+    }
+
+    expect($offenders)->toBe([]);
+});
+
+arch('archiving and restoring a poll go through their own actions alone')
+    ->expect([
+        'App\Actions\Polls\ArchivePoll',
+        'App\Actions\Polls\RestorePoll',
+        'App\Actions\Polls\PurgePoll',
+    ])
+    ->toOnlyBeUsedIn([
+        'App\Http\Controllers\Polls\PollController',
+    ]);
+
+/*
+ * A poll's stored status is written in exactly two places, and they divide the
+ * problem between them: TransitionPoll moves a poll forward and guarantees it
+ * never goes back, and RealignPollWithSchedule is the deliberate exception, for
+ * the one case where an owner has moved a deadline into the future and is asking
+ * for the phase it governs to return.
+ */
+arch('a poll is only ever rewound to an earlier phase from the one action that may')
+    ->expect('App\Actions\Polls\RealignPollWithSchedule')
+    ->toOnlyBeUsedIn([
+        'App\Actions\Polls\UpdatePoll',
     ]);
 
 /*

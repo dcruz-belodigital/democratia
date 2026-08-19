@@ -39,6 +39,11 @@ ser pelo menos um. Dois ou três funcionam bem; definir um transforma a votaçã
 
 Pode acrescentar opções em qualquer dos modos, incluindo enquanto a votação ainda é um rascunho.
 
+**Aprovo as sugestões antes de alguém poder votar nelas** só aparece no segundo modo. Com esta opção
+ativa, tudo o que um participante propuser fica à sua espera: mais ninguém o vê e não entra no boletim
+enquanto não o aceitar. As opções que acrescentar ficam sempre ativas — a definição diz respeito ao que
+as outras pessoas acrescentam. Ver [Recolha de opções](/docs/collecting-options).
+
 ## Acesso
 
 - **Pública** — qualquer pessoa pode consultar a votação, e qualquer pessoa com conta confirmada pode

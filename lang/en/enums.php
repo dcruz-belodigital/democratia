@@ -81,6 +81,17 @@ return [
         'revoked' => ['label' => 'Access revoked'],
     ],
 
+    'poll_option_status' => [
+        'pending' => ['label' => 'Awaiting approval'],
+        'approved' => ['label' => 'Approved'],
+        'rejected' => ['label' => 'Not accepted'],
+    ],
+
+    'poll_archive_filter' => [
+        'current' => 'Current polls',
+        'archived' => 'Archived polls',
+    ],
+
     'poll_activity_event' => [
         'poll_created' => 'Poll created',
         'poll_updated' => 'Poll settings changed',
@@ -88,13 +99,18 @@ return [
         'option_collection_started' => 'Option collection started',
         'option_collection_closed' => 'Option collection closed',
         'voting_started' => 'Voting started',
+        'phase_rewound' => 'Stage moved back',
         'voting_closed' => 'Voting closed',
         'results_published' => 'Results published',
         'results_unpublished' => 'Results withdrawn from view',
         'poll_cancelled' => 'Poll cancelled',
+        'poll_archived' => 'Poll archived',
+        'poll_restored' => 'Poll restored',
         'public_id_regenerated' => 'Public link regenerated',
         'option_added' => 'Option added',
         'option_updated' => 'Option edited',
+        'option_approved' => 'Option approved',
+        'option_rejected' => 'Option rejected',
         'option_removed' => 'Option removed',
         'options_reordered' => 'Options reordered',
         'users_invited' => 'People invited',

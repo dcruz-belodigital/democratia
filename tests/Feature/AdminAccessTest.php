@@ -389,17 +389,35 @@ it('invites people to a private poll it does not own', function () {
     expect($poll->invitations()->count())->toBe(1);
 });
 
-it('deletes another owner\'s draft but not their published poll', function () {
+it('archives another owner\'s finished poll but not one still running', function () {
     $admin = adminUser();
 
     $draft = Poll::factory()->draft()->create();
     $live = Poll::factory()->voting()->create();
 
-    $this->actingAs($admin)->delete(route('polls.destroy', $draft))->assertRedirect(route('dashboard'));
-    $this->actingAs($admin)->delete(route('polls.destroy', $live))->assertForbidden();
+    $this->actingAs($admin)->delete(route('polls.archive', $draft))->assertRedirect(route('dashboard'));
+    $this->actingAs($admin)->delete(route('polls.archive', $live))->assertForbidden();
 
     expect(Poll::whereKey($draft->getKey())->exists())->toBeFalse()
+        ->and(Poll::withTrashed()->whereKey($draft->getKey())->exists())->toBeTrue()
         ->and(Poll::whereKey($live->getKey())->exists())->toBeTrue();
+});
+
+/**
+ * The only power an administrator has over a poll that its own owner does not.
+ */
+it('destroys an archived poll for good, which its owner may not', function () {
+    $admin = adminUser();
+    $owner = verifiedUser();
+    $poll = Poll::factory()->forOwner($owner)->resultsPublished()->archived()->create();
+
+    $this->actingAs($owner)->delete(route('polls.purge', $poll))->assertForbidden();
+
+    expect(Poll::withTrashed()->whereKey($poll->getKey())->exists())->toBeTrue();
+
+    $this->actingAs($admin)->delete(route('polls.purge', $poll))->assertRedirect(route('dashboard'));
+
+    expect(Poll::withTrashed()->whereKey($poll->getKey())->exists())->toBeFalse();
 });
 
 /*

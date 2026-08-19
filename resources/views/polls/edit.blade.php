@@ -9,11 +9,22 @@
 
     <x-validation-errors />
 
-    @if ($hasBallots)
-        <x-alert variant="warning" class="mb-6">{{ __('polls.edit.locked_notice') }}</x-alert>
+    @if ($pendingImpact)
+        <x-poll-update-confirmation
+            :sentences="$pendingImpact['sentences']"
+            :destructive="$pendingImpact['destructive']"
+            form="poll-settings"
+        />
+    @endif
+
+    @if ($isLive)
+        <x-alert variant="warning" class="mb-6">
+            {{ $hasBallots ? __('polls.edit.locked_notice') : __('polls.edit.live_notice') }}
+        </x-alert>
     @endif
 
     <x-poll-form
+        id="poll-settings"
         :poll="$poll"
         :action="route('polls.update', $poll)"
         method="PUT"

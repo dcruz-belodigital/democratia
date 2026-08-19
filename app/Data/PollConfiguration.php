@@ -27,6 +27,7 @@ final readonly class PollConfiguration
         public bool $isDiscoverable,
         public VotingMethod $votingMethod,
         public PollOptionMode $optionMode,
+        public bool $requireOptionApproval,
         public ?int $approvalSelectionLimit,
         public ?int $maxParticipants,
         public string $timezone,
@@ -47,6 +48,7 @@ final readonly class PollConfiguration
         $timezone = (string) $data['timezone'];
         $visibility = PollVisibility::from((string) $data['visibility']);
         $votingMethod = VotingMethod::from((string) $data['voting_method']);
+        $optionMode = PollOptionMode::from((string) $data['option_mode']);
 
         return new self(
             title: trim((string) $data['title']),
@@ -58,7 +60,12 @@ final readonly class PollConfiguration
             // the flag directly, whatever the interface last rendered.
             isDiscoverable: $visibility->isPublic() && (bool) ($data['is_discoverable'] ?? false),
             votingMethod: $votingMethod,
-            optionMode: PollOptionMode::from((string) $data['option_mode']),
+            optionMode: $optionMode,
+            // Only a poll participants may add to can moderate what they add. Forcing
+            // this here rather than trusting the form means a poll only its owner adds
+            // options to cannot be left carrying a moderation flag by posting it.
+            requireOptionApproval: $optionMode->isOpenToParticipants()
+                && (bool) ($data['require_option_approval'] ?? false),
             approvalSelectionLimit: $votingMethod->requiresSelectionLimit()
                 ? (int) $data['approval_selection_limit']
                 : null,
@@ -96,6 +103,7 @@ final readonly class PollConfiguration
             'is_discoverable' => $this->isDiscoverable,
             'voting_method' => $this->votingMethod,
             'option_mode' => $this->optionMode,
+            'require_option_approval' => $this->requireOptionApproval,
             'approval_selection_limit' => $this->approvalSelectionLimit,
             'max_participants' => $this->maxParticipants,
             'timezone' => $this->timezone,

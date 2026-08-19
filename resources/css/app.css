@@ -250,6 +250,25 @@
         display: none !important;
     }
 
+    /*
+     * Buttons point.
+     *
+     * Tailwind 4's preflight leaves a `<button>` at the platform's own
+     * `cursor: default`, so every control in the application — the theme switcher,
+     * the language rows, every form submit — kept the ordinary arrow on hover and
+     * read as inert to anybody used to the web. Restored here rather than as a
+     * `cursor-pointer` on each control, because there is no version of this rule
+     * that some future button would not forget.
+     *
+     * Disabled buttons are excluded, so a control that cannot be pressed does not
+     * claim otherwise, and `disabled:cursor-not-allowed` still shows why.
+     */
+    button:not(:disabled),
+    summary,
+    [role='button']:not([aria-disabled='true']) {
+        cursor: pointer;
+    }
+
     /* Keeps Alpine-controlled menus closed until Alpine has initialised. */
     [x-cloak] {
         display: none !important;

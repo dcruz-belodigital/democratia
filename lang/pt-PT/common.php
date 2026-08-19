@@ -52,6 +52,7 @@ return [
         'method' => 'Método de votação',
         'role' => 'O seu papel',
         'participation' => 'A sua participação',
+        'archive' => 'Arquivo',
         'remove' => 'Remover o filtro :filter',
     ],
 

@@ -62,7 +62,6 @@ hand at any point, and the schedule will do it for you if you do not.
 ## Where to go next
 
 - New to the platform? Start with [Creating a poll](/docs/creating-a-poll).
-- Setting up an installation? Go to [Installation](/docs/installation).
 - Wondering how the result is calculated? Read [Voting methods](/docs/voting-methods).
 - Running the installation for other people? Read
   [Roles and administration](/docs/roles-and-administration).

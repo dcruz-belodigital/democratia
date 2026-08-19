@@ -56,6 +56,52 @@ final class PollPhaseResolver
     }
 
     /**
+     * The phase a schedule describes, read from the clock alone.
+     *
+     * `resolve()` above answers "has this poll fallen behind its schedule?" and is
+     * deliberately forward-only: time passing can advance a poll and must never take
+     * one back. This answers a different question — "which phase does *this*
+     * schedule put the poll in right now?" — and is the one to ask when an owner has
+     * just rewritten the schedule, because moving a deadline into the future is
+     * exactly a request to return to an earlier phase.
+     *
+     * Two states are still immovable, for reasons that are not about the clock:
+     * a draft is unpublished and waits for its owner whatever its dates say, and a
+     * cancelled poll has stopped for good.
+     *
+     * A poll whose results are already out stays published when the new schedule
+     * still puts voting behind it, even if the owner has since turned automatic
+     * publication off. Withdrawing a published result is a deliberate act with its
+     * own transition; it is not something a settings save should do as a side
+     * effect.
+     */
+    public function resolveForSchedule(
+        PollStatus $current,
+        PollSchedule $schedule,
+        bool $hasEnoughOptions,
+        bool $publishResultsAutomatically,
+        CarbonImmutable $at,
+    ): PollStatus {
+        if (in_array($current, [PollStatus::Draft, PollStatus::Cancelled], true)) {
+            return $current;
+        }
+
+        if ($at->greaterThanOrEqualTo($schedule->votingCloseAt)) {
+            return match (true) {
+                $current === PollStatus::ResultsPublished => PollStatus::ResultsPublished,
+                $publishResultsAutomatically => PollStatus::ResultsPublished,
+                default => PollStatus::Closed,
+            };
+        }
+
+        if ($at->greaterThanOrEqualTo($schedule->votingOpenAt) && $hasEnoughOptions) {
+            return PollStatus::Voting;
+        }
+
+        return PollStatus::CollectingOptions;
+    }
+
+    /**
      * The moment the poll next changes phase, used for deadline labels and
      * countdowns. Null when nothing is scheduled to happen.
      */

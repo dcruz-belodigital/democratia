@@ -145,12 +145,18 @@ class EvaluateUserAchievements
     /**
      * Ballots that stayed valid to the end: cast by this account in a poll that has
      * since closed. A ballot in a poll still running is not yet a completed one.
+     *
+     * Archived polls still count. Progress here only ever increases, so archiving one
+     * revokes nothing — but it would *stall* somebody: a voter at nine of the ten this
+     * achievement wants, whose ninth poll its owner then archives, recounts to eight
+     * and spends their tenth ballot getting back to nine. Their record should not move
+     * because somebody else tidied up.
      */
     private function completedBallots(User $user): int
     {
         return Ballot::query()
             ->whereHas('participant', fn (Builder $query) => $query->whereBelongsTo($user))
-            ->whereHas('poll', fn (Builder $query) => $query->whereIn('status', [
+            ->whereHas('poll', fn (Builder $query) => $query->withTrashed()->whereIn('status', [
                 PollStatus::Closed->value,
                 PollStatus::ResultsPublished->value,
             ]))
@@ -174,7 +180,7 @@ class EvaluateUserAchievements
      */
     private function distinctParticipants(User $user): int
     {
-        return Poll::query()
+        return Poll::withTrashed()
             ->where('owner_id', $user->getKey())
             ->whereIn('status', [PollStatus::Closed->value, PollStatus::ResultsPublished->value])
             ->join('participants', 'participants.poll_id', '=', 'polls.id')

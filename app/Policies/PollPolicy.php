@@ -67,26 +67,69 @@ class PollPolicy
     public function update(User $user, Poll $poll): Response
     {
         return $this->requireOwnerOrAdmin($user, $poll)
+            ?? $this->requireNotArchived($poll)
             ?? $this->requireNotCancelled($poll)
             ?? Response::allow();
     }
 
     /**
-     * Only drafts are deletable, for admins as well. A published poll is cancelled
-     * instead, which keeps its ballots and its audit trail — and the RESTRICT
-     * foreign keys would refuse the delete anyway.
+     * Putting a finished poll away. Recoverable, and open to the owner as well as
+     * to an admin — it is their workspace being tidied, not the record being
+     * altered. A poll still collecting options or open for voting is refused: it is
+     * still asking something of people, and cancelling is the honest way to stop.
      */
-    public function delete(User $user, Poll $poll): Response
+    public function archive(User $user, Poll $poll): Response
+    {
+        if ($denial = $this->requireOwnerOrAdmin($user, $poll)) {
+            return $denial;
+        }
+
+        if ($poll->trashed()) {
+            return Response::deny(__('polls.errors.already_archived'));
+        }
+
+        return $poll->status->isArchivable()
+            ? Response::allow()
+            : Response::deny(__('polls.errors.not_archivable', ['status' => $poll->status->label()]));
+    }
+
+    public function restore(User $user, Poll $poll): Response
     {
         return $this->requireOwnerOrAdmin($user, $poll)
-            ?? ($poll->status === PollStatus::Draft
+            ?? ($poll->trashed()
                 ? Response::allow()
-                : Response::deny(__('polls.errors.not_deletable')));
+                : Response::deny(__('polls.errors.not_archived')));
+    }
+
+    /**
+     * Destroying an archived poll outright, with its ballots and its audit trail.
+     *
+     * The one ability in this file that must **not** be built on
+     * `requireOwnerOrAdmin()`. That helper admits owners, and admitting the owner is
+     * precisely what this refuses: an owner may put their poll away, but the
+     * decision to erase the votes other people cast in it is not theirs alone. The
+     * shape looks like an oversight and is the rule.
+     *
+     * The refusal is a 403 with a reason rather than `denyAsNotFound()`, which is
+     * the other departure. Hiding it would be right for a stranger and wrong here —
+     * the owner is looking at their own poll and is owed an explanation, not a
+     * page pretending it vanished.
+     */
+    public function forceDelete(User $user, Poll $poll): Response
+    {
+        if ($denial = $this->requireAdmin($user)) {
+            return $denial;
+        }
+
+        return $poll->trashed()
+            ? Response::allow()
+            : Response::deny(__('polls.errors.not_archived'));
     }
 
     public function manageOptions(User $user, Poll $poll): Response
     {
         return $this->requireOwnerOrAdmin($user, $poll)
+            ?? $this->requireNotArchived($poll)
             ?? (in_array($poll->status, [PollStatus::Draft, PollStatus::CollectingOptions], true)
                 ? Response::allow()
                 : Response::deny(__('options.errors.immutable')));
@@ -102,17 +145,22 @@ class PollPolicy
             return Response::deny(__('polls.invitations.public_notice'));
         }
 
-        return $this->requireNotCancelled($poll) ?? Response::allow();
+        return $this->requireNotArchived($poll)
+            ?? $this->requireNotCancelled($poll)
+            ?? Response::allow();
     }
 
     public function transition(User $user, Poll $poll): Response
     {
-        return $this->requireOwnerOrAdmin($user, $poll) ?? Response::allow();
+        return $this->requireOwnerOrAdmin($user, $poll)
+            ?? $this->requireNotArchived($poll)
+            ?? Response::allow();
     }
 
     public function regeneratePublicId(User $user, Poll $poll): Response
     {
         return $this->requireOwnerOrAdmin($user, $poll)
+            ?? $this->requireNotArchived($poll)
             ?? $this->requireNotCancelled($poll)
             ?? Response::allow();
     }
@@ -231,6 +279,36 @@ class PollPolicy
     {
         if (! $poll->isOwnedBy($user) && ! $this->isAdmin($user)) {
             return $this->hidden();
+        }
+
+        $verified = $this->requireVerifiedEmail($user);
+
+        return $verified->denied() ? $verified : null;
+    }
+
+    /**
+     * An archived poll is inert, not merely hidden.
+     *
+     * The global scope keeps it out of every list and every route binding, but an
+     * owner holding the URL of a poll they archived would otherwise still be offered
+     * every control on its management page. Nothing may be written to an archived
+     * poll: the only things it accepts are being read, restored, or destroyed.
+     */
+    private function requireNotArchived(Poll $poll): ?Response
+    {
+        return $poll->trashed()
+            ? Response::deny(__('polls.errors.archived'))
+            : null;
+    }
+
+    /**
+     * Administration, with the same confirmed-address requirement every other write
+     * ability carries — `isAdmin()` alone would quietly drop it.
+     */
+    private function requireAdmin(User $user): ?Response
+    {
+        if (! $this->isAdmin($user)) {
+            return Response::deny(__('polls.errors.purge_admin_only'));
         }
 
         $verified = $this->requireVerifiedEmail($user);

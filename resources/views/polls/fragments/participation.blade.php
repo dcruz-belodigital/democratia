@@ -11,4 +11,7 @@
     <x-stat layout="row" :label="__('polls.stats.participants')" :value="$summary['participants']" />
     <x-stat layout="row" :label="__('polls.stats.ballots')" :value="$summary['ballots']" />
     <x-stat layout="row" :label="__('polls.stats.options')" :value="$summary['options']" />
+    @if ($summary['pending_options'] > 0)
+        <x-stat layout="row" :label="__('polls.stats.pending_options')" :value="$summary['pending_options']" />
+    @endif
 </dl>

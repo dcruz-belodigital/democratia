@@ -280,6 +280,33 @@ Alpine.data('confirmable', () => ({
 }));
 
 /**
+ * The consequences of a poll settings change, shown between the owner pressing save
+ * and anything being written.
+ *
+ * The dialog arrives from the server already `open`, so the panel is readable
+ * without any script at all. Here it is closed and reopened as a modal, which is
+ * the only way to get focus trapping, Escape and an inert background — and the
+ * reason the two states are styled apart in the template.
+ */
+Alpine.data('pollUpdateConfirmation', () => ({
+    init() {
+        const dialog = this.$refs.dialog;
+
+        if (!dialog) {
+            return;
+        }
+
+        // showModal() throws on a dialog that is already open, and this one is.
+        dialog.close();
+        dialog.showModal();
+    },
+
+    close() {
+        this.$refs.dialog?.close();
+    },
+}));
+
+/**
  * The daily reward prompt shown once after signing in.
  *
  * Opened from the component's `x-init` rather than by a click, which is the one case
@@ -443,6 +470,13 @@ Alpine.data('refreshRegion', () => ({
  * hovered or contains focus — somebody reading a card, or tabbing to its link,
  * should not have it vanish mid-sentence.
  *
+ * The countdown running out and the reader pressing close are deliberately two
+ * different methods. They were one, and the close button did nothing as a result:
+ * reaching the button means the pointer is over the card, so `held` is true by the
+ * time the click lands, and a single guarded method refused the very press that was
+ * asking for the card to go. Holding may cancel a timer; it may never cancel a
+ * decision the reader made.
+ *
  * Nothing here builds a sentence: the text was rendered and translated by the
  * server before this component ever ran.
  */
@@ -461,7 +495,7 @@ Alpine.data('flashNotification', () => ({
 
     start() {
         clearTimeout(this.timer);
-        this.timer = setTimeout(() => this.dismiss(), 5000);
+        this.timer = setTimeout(() => this.expire(), 5000);
     },
 
     hold() {
@@ -474,11 +508,18 @@ Alpine.data('flashNotification', () => ({
         this.start();
     },
 
-    dismiss() {
+    /** The countdown reaching zero, which a held card ignores. */
+    expire() {
         if (this.held) {
             return;
         }
 
+        this.shown = false;
+    },
+
+    /** The reader closing the card, which always closes it. */
+    dismiss() {
+        clearTimeout(this.timer);
         this.shown = false;
     },
 }));
@@ -521,10 +562,12 @@ Alpine.data('toggle', () => ({
 Alpine.data('pollForm', () => ({
     votingMethod: '',
     visibility: '',
+    optionMode: '',
 
     init() {
         this.votingMethod = this.$root.dataset.votingMethod || '';
         this.visibility = this.$root.dataset.visibility || '';
+        this.optionMode = this.$root.dataset.optionMode || '';
     },
 
     get needsApprovalLimit() {
@@ -533,6 +576,10 @@ Alpine.data('pollForm', () => ({
 
     get needsInvitations() {
         return this.visibility === 'private';
+    },
+
+    get needsOptionApproval() {
+        return this.optionMode === 'open_to_participants';
     },
 }));
 

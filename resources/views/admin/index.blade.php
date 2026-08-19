@@ -45,6 +45,16 @@
                     {{ trans_choice('dashboard.filters.results_count', $summary['polls']['total'], [
                         'count' => $summary['polls']['total'],
                     ]) }}
+
+                    {{--
+                        Archived polls are inside that total and inside the stages
+                        above, because this page states what the platform holds. Saying
+                        how many are archived is what stops the number reading as the
+                        count of polls anybody can actually open.
+                    --}}
+                    @if ($summary['polls']['archived'] > 0)
+                        <span class="ms-1">{{ __('admin.overview.polls_archived', ['count' => $summary['polls']['archived']]) }}</span>
+                    @endif
                 </p>
             </div>
         </x-card>

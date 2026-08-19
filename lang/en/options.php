@@ -58,6 +58,26 @@ return [
         'closes_at' => 'Option collection closes :date.',
     ],
 
+    /*
+     * Reviewing what participants suggest. The verb is "approve" and its refusal is
+     * "not accepted" rather than "rejected" — the owner is deciding what the poll
+     * asks people to choose between, not judging the person who suggested it.
+     */
+    'moderation' => [
+        'approve' => 'Approve',
+        'reject' => 'Do not accept',
+        'approved' => 'Option approved. It is now part of the poll.',
+        'rejected' => 'Option not accepted. It stays on the record but nobody will vote on it.',
+        'reason' => 'Reason',
+        'reason_placeholder' => 'Why not? (optional)',
+        'reason_help' => 'A reason is optional, and is shown to the person who suggested it.',
+        'rejected_because' => 'Not accepted: :reason',
+        'rejected_note' => 'This suggestion was not accepted, so it is not on the ballot.',
+        'pending_note' => 'Waiting for the organiser to approve it. Nobody else can see it yet.',
+        'awaiting_heading' => 'Waiting for you',
+        'awaiting_note' => 'Voting cannot start until each of these is approved or refused.',
+    ],
+
     'errors' => [
         'not_accepting' => 'This poll is not accepting options right now.',
         'immutable' => 'Options can no longer be changed because voting has started.',

@@ -35,7 +35,12 @@ final class PlatformOverview
                 'unverified' => User::whereNull('email_verified_at')->count(),
             ],
             'polls' => [
-                'total' => Poll::count(),
+                // Archived polls are counted. This page is the platform's instrument
+                // panel, and a total that silently falls when a member tidies their
+                // dashboard would make the one screen whose job is to state what
+                // exists the one screen that understates it.
+                'total' => Poll::withTrashed()->count(),
+                'archived' => Poll::onlyTrashed()->count(),
                 'by_status' => $this->pollsByStatus(),
             ],
             'participation' => [
@@ -51,7 +56,7 @@ final class PlatformOverview
      */
     private function pollsByStatus(): array
     {
-        $counts = Poll::query()
+        $counts = Poll::withTrashed()
             ->selectRaw('status, count(*) as aggregate')
             ->groupBy('status')
             ->pluck('aggregate', 'status')

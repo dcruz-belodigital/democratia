@@ -1,5 +1,6 @@
 @props([
     'poll' => null,
+    'id' => null,
     'action',
     'method' => 'POST',
     'submitLabel',
@@ -31,14 +32,17 @@
     );
 
     $votingMethod = old('voting_method', $poll?->voting_method->value ?? VotingMethod::Ranking->value);
+    $optionMode = old('option_mode', $poll?->option_mode->value ?? PollOptionMode::OwnerOnly->value);
     $visibility = old('visibility', $poll?->visibility->value ?? PollVisibility::Public->value);
 @endphp
 
 <form
+    @if ($id) id="{{ $id }}" @endif
     method="POST"
     action="{{ $action }}"
     x-data="pollForm"
     data-voting-method="{{ $votingMethod }}"
+    data-option-mode="{{ $optionMode }}"
     data-visibility="{{ $visibility }}"
     class="space-y-8"
 >
@@ -102,8 +106,25 @@
                 name="option_mode"
                 :legend="__('polls.fields.option_mode')"
                 :options="PollOptionMode::cases()"
-                :selected="old('option_mode', $poll?->option_mode->value ?? PollOptionMode::OwnerOnly->value)"
+                :selected="$optionMode"
+                x-model="optionMode"
             />
+
+            {{--
+                A narrower second question, and only one answer above can ask it —
+                so it appears with the choice it qualifies and disappears when it
+                cannot apply, exactly as discoverability does under visibility. The
+                configuration forces it off server-side, so a poll only its owner
+                adds options to cannot be left carrying it.
+            --}}
+            <div x-show="needsOptionApproval" x-cloak class="rounded-lg border border-line bg-sunken p-4">
+                <x-form.checkbox
+                    name="require_option_approval"
+                    :label="__('polls.fields.require_option_approval')"
+                    :help="__('polls.fields.require_option_approval_help')"
+                    :checked="(bool) old('require_option_approval', $poll?->require_option_approval ?? false)"
+                />
+            </div>
         </div>
     </x-card>
 
@@ -160,12 +181,7 @@
             <div class="grid gap-5 sm:grid-cols-2">
                 @foreach (['options_open_at', 'options_close_at', 'voting_open_at', 'voting_close_at'] as $field)
                     <x-form.field :name="$field" :label="__('polls.fields.'.$field)" required>
-                        <x-form.input
-                            type="datetime-local"
-                            required
-                            :value="$scheduleValue($field)"
-                            :readonly="$hasBallots && $field !== 'voting_close_at'"
-                        />
+                        <x-form.input type="datetime-local" required :value="$scheduleValue($field)" />
                     </x-form.field>
                 @endforeach
             </div>

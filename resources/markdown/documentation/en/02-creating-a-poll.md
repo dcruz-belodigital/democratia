@@ -39,6 +39,11 @@ one. Two or three works well; setting it to one turns the poll into a single-cho
 
 You can add options yourself in either mode, including while the poll is still a draft.
 
+**I approve suggestions before anyone can vote on them** appears only for the second mode. With it on,
+anything a participant proposes waits for you: nobody else sees it, and it is not on the ballot until you
+accept it. Options you add yourself are always live — the setting is about what other people add. See
+[Collecting options](/docs/collecting-options).
+
 ## Access
 
 - **Public** — anyone can read the poll, and anyone with a confirmed account can take part.

@@ -64,10 +64,15 @@ class PollFragmentController
     {
         Gate::authorize('view', $poll);
 
+        $participant = $participants->current($request->user(), $poll);
+
         return view('polls.fragments.options', [
             'poll' => $poll,
-            'participant' => $participants->current($request->user(), $poll),
-            'options' => $poll->options()->with('submittedByUser:id,name')->get(),
+            'participant' => $participant,
+            // The same question the page asks — see PublicPollController::show. A
+            // fragment that showed more or less than the page it replaces would add
+            // or remove rows on refresh.
+            'options' => $poll->options()->visibleTo($participant)->with('submittedByUser:id,name')->get(),
             'canSubmitOption' => Gate::allows('submitOption', $poll),
         ]);
     }

@@ -49,8 +49,11 @@ final class PollCardQuery
     public function withCardData(Builder $query, ?User $user = null): Builder
     {
         $query->with('owner:id,name')
+            // The approved count, not the raw one: no card renders a number of
+            // options, and this exists so the phase reconciliation these lists run
+            // does not fire one COUNT per row.
+            ->withApprovedOptionsCount()
             ->withCount([
-                'options',
                 'ballots',
                 'participants',
                 'invitations as active_invitations_count' => fn (Builder $nested) => $nested->active(),

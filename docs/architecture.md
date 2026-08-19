@@ -488,7 +488,12 @@ Things consciously **not** done, because each would have added ceremony without 
   scoring strategies are genuinely replaceable. A second scoring method proves the boundary is real.
 - **No generic `Services` folder.** Every action is named for the use case it performs.
 - **No CQRS vocabulary.** `Actions` write, `Queries` read. Those two words are enough.
-- **No moderation state machine**, no soft deletes with undefined semantics, no event sourcing.
+- **No event sourcing**, and no soft deletes with undefined semantics — archiving a poll is a soft
+  delete with one defined meaning, recoverable by its owner and destroyable only by an administrator.
+- **One moderation state, not a state machine.** `poll_options.status` is pending, approved or rejected,
+  written only where a poll's owner asked to review what participants suggest. There is no transition
+  table and no workflow engine: pending goes to one of the other two, through one gate, and nothing ever
+  goes back.
 
 Where a rule lives follows one principle: **validation belongs in Form Requests, invariants belong in
 actions, and the important ones belong in the database too.** The overlap is intentional. A Form

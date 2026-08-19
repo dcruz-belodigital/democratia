@@ -25,10 +25,11 @@ return [
     'edit' => [
         'title' => 'Editar votação',
         'heading' => 'Configuração da votação',
-        'subheading' => 'As opções de configuração que invalidariam boletins já submetidos ficam bloqueadas após o início da votação.',
+        'subheading' => 'O calendário determina a fase em que a votação se encontra, pelo que alterar uma data produz efeito de imediato.',
         'submit' => 'Guardar configuração',
         'updated' => 'Configuração da votação guardada.',
-        'locked_notice' => 'A votação já começou, pelo que o método de votação, as opções e o calendário já decorrido não podem ser alterados.',
+        'live_notice' => 'Esta votação já está a decorrer. Mudar uma data pode levá-la para outra fase assim que guardar — verá exatamente o que vai acontecer antes de algo ser alterado.',
+        'locked_notice' => 'Já foram submetidos boletins de voto. O método de votação não pode ser alterado e recuar o calendário para a recolha de opções elimina esses boletins de forma permanente. Verá exatamente o que vai acontecer antes de algo ser alterado.',
     ],
 
     'show' => [
@@ -45,10 +46,10 @@ return [
         'regenerate_link' => 'Regenerar ligação',
         'regenerate_confirm' => 'A ligação atual deixará de funcionar para todos os que a tiverem. Continuar?',
         'regenerated' => 'Foi gerada uma nova ligação para participantes. A anterior já não funciona.',
-        'danger_title' => 'Zona de risco',
-        'delete_confirm' => 'Este rascunho e as respetivas opções serão eliminados definitivamente. Continuar?',
-        'deleted' => 'Rascunho eliminado.',
-        'delete_note' => 'Só os rascunhos podem ser eliminados. Depois de publicada, uma votação pode ser cancelada, o que preserva o registo.',
+        'danger_title' => 'Arquivo',
+        'archived' => 'Votação arquivada. Encontra-a no filtro de arquivadas.',
+        'restored' => 'Votação restaurada.',
+        'purged' => 'Votação eliminada de forma permanente.',
     ],
 
     'fields' => [
@@ -63,6 +64,8 @@ return [
         'is_discoverable_help' => 'Qualquer pessoa poderá encontrá-la ao navegar. Deixe desativado para partilhar apenas por ligação — continua acessível a quem receber a ligação, mas não é divulgada em nenhum lado.',
         'voting_method' => 'Como se vota',
         'option_mode' => 'Quem acrescenta as opções',
+        'require_option_approval' => 'Aprovo as sugestões antes de alguém poder votar nelas',
+        'require_option_approval_help' => 'As opções que acrescentar ficam sempre ativas. O que um participante sugerir fica à sua espera e não entra na votação se nunca a aceitar.',
         'approval_selection_limit' => 'Número máximo de opções que um participante pode aprovar',
         'approval_selection_limit_help' => 'Tem de ser pelo menos uma.',
         'max_participants' => 'Número máximo de participantes',
@@ -120,6 +123,7 @@ return [
         'link_only' => 'partilhada apenas por ligação, não listada',
         'options_open' => 'Os participantes podem sugerir opções enquanto a recolha estiver aberta.',
         'options_owner_only' => 'Só você acrescenta opções. Os participantes votam na lista que escrever.',
+        'options_moderated' => 'As sugestões dos participantes esperam pelo responsável antes de alguém poder votar nelas.',
         'ranking_all' => 'Quem vota tem de ordenar todas as opções, da melhor para a pior.',
         'approval_limit' => 'Quem vota pode aprovar até :count opção.|Quem vota pode aprovar até :count opções.',
         'ballot_edits_allowed' => 'Quem vota pode alterar o boletim até ao encerramento.',
@@ -165,6 +169,7 @@ return [
         'participants' => 'Participantes identificados',
         'ballots' => 'Boletins submetidos',
         'options' => 'Opções',
+        'pending_options' => 'Aguardam a sua aprovação',
         'turnout' => 'Afluência',
     ],
 
@@ -241,12 +246,66 @@ return [
         'public_notice' => 'Esta votação é pública, pelo que não são necessários convites. Quem tiver a ligação pode participar.',
     ],
 
+    /*
+     * As consequências de uma alteração à configuração, mostradas ao responsável
+     * antes de serem escritas, uma frase por cada coisa que acontece. Não é um
+     * parágrafo por opção: quem está prestes a eliminar quarenta boletins tem de
+     * conseguir encontrar essa linha sem ter de ler à volta dela.
+     */
+    'impact' => [
+        'heading' => 'Estas alterações afetam a votação tal como está',
+        'intro' => 'Isto é o que acontece no momento em que guardar.',
+        'phase_change' => 'A votação está em “:from” e passa de imediato para “:to”.',
+        'phase_unchanged' => 'A votação mantém-se em “:status”.',
+        'deadline_moved' => ':field passa de :before para :after.',
+        'options_reopened' => 'A recolha de opções reabre, pelo que voltam a poder ser acrescentadas, editadas e retiradas opções.',
+        'ballots_discarded' => 'O :count boletim já submetido é eliminado de forma permanente.|Todos os :count boletins já submetidos são eliminados de forma permanente.',
+        'points_reversed' => 'Os pontos atribuídos por esses boletins são retirados.',
+        'results_withdrawn' => 'Os resultados publicados voltam a ficar ocultos. Quem já os viu não os pode desver.',
+        'voting_opens' => 'A votação abre de imediato e a lista de opções passa a definitiva.',
+        'voting_resumes' => 'A votação volta a abrir e os boletins já submetidos são mantidos.',
+        'voting_closes' => 'A votação encerra de imediato e deixa de ser possível votar.',
+        'poll_closes' => 'A votação encerra de imediato, sem fase de votação.',
+        'results_published' => 'Os resultados são publicados de imediato para todos os que veem a votação.',
+        'participants_notified' => 'Todos os participantes são notificados do que mudou.',
+        'irreversible' => 'Os boletins eliminados não podem ser recuperados.',
+        'confirm' => 'Guardar mesmo assim',
+        'keep_editing' => 'Continuar a editar',
+    ],
+
+    /*
+     * Arquivo. A palavra «eliminar» está deliberadamente ausente de tudo o que o
+     * responsável vê aqui — arquivar é reversível e nada se perde, e chamar-lhe
+     * eliminação faria as pessoas hesitar perante uma ação segura e confiar numa
+     * insegura. Aparece uma única vez, na remoção permanente do administrador, onde
+     * é verdade.
+     */
+    'archive' => [
+        'badge' => 'Arquivada',
+        'banner_title' => 'Esta votação está arquivada',
+        'banner' => 'Arquivada a :date. Ninguém a consegue abrir, a ligação deixou de funcionar e nada nela pode ser alterado enquanto não for restaurada.',
+        'note' => 'Arquivar guarda a votação. Sai de todas as listas e a ligação deixa de funcionar, mas nada se perde e pode trazê-la de volta quando quiser.',
+        'action' => 'Arquivar votação',
+        'confirm' => 'A votação sai de todas as listas e a ligação de participação deixa de funcionar. Pode restaurá-la a qualquer momento. Continuar?',
+        'restore_note' => 'Restaurar devolve a votação ao ponto onde estava, com as opções, os boletins e o histórico intactos.',
+        'restore_action' => 'Restaurar votação',
+        'restore_confirm' => 'A votação volta a ficar visível para todos os que a viam antes. Continuar?',
+        'purge_note' => 'Eliminar de forma permanente destrói esta votação, todos os boletins nela submetidos e todo o seu histórico. Só um administrador o pode fazer e nada o desfaz.',
+        'purge_action' => 'Eliminar de forma permanente',
+        'purge_confirm' => '«:title» e o seu :ballots boletim serão destruídos definitivamente, juntamente com as opções, os participantes e o histórico. Os pontos ganhos com ela são retirados. Isto não pode ser desfeito. Continuar?|«:title» e todos os :ballots boletins serão destruídos definitivamente, juntamente com as opções, os participantes e o histórico. Os pontos ganhos com ela são retirados. Isto não pode ser desfeito. Continuar?',
+    ],
+
     'errors' => [
         'invalid_transition' => 'Não é possível enquanto a votação está no estado :status. Recarregue a página e tente novamente.',
         'insufficient_options' => 'É necessária pelo menos :count opção antes de a votação poder começar.|São necessárias pelo menos :count opções antes de a votação poder começar.',
+        'insufficient_approved_options' => 'A votação precisa de pelo menos :count opções aprovadas, e :pending sugestão continua à sua espera. Aprove-a ou recuse-a primeiro.|A votação precisa de pelo menos :count opções aprovadas, e :pending sugestões continuam à sua espera. Aprove-as ou recuse-as primeiro.',
         'voting_method_locked' => 'O método de votação não pode ser alterado porque já foram submetidos boletins de voto.',
         'schedule_not_chronological' => 'O calendário tem de seguir a ordem: abertura da recolha, fecho da recolha, abertura da votação, fecho da votação.',
-        'not_deletable' => 'Só os rascunhos podem ser eliminados. Cancele a votação em alternativa.',
+        'not_archivable' => 'Uma votação em :status ainda está a pedir algo aos participantes. Cancele-a primeiro e só depois a arquive.',
+        'already_archived' => 'Esta votação já está arquivada.',
+        'not_archived' => 'Só uma votação arquivada pode ser restaurada ou eliminada.',
+        'archived' => 'Esta votação está arquivada. Restaure-a antes de alterar seja o que for.',
+        'purge_admin_only' => 'Só um administrador pode eliminar uma votação de forma permanente. Arquivar é reversível; isto não é.',
         'at_capacity' => 'Esta votação atingiu o número máximo de participantes.',
         'private_requires_invitation' => 'Esta votação é privada. Peça um convite ao responsável.',
     ],

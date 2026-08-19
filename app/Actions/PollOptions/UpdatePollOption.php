@@ -7,6 +7,7 @@ namespace App\Actions\PollOptions;
 use App\Actions\Polls\LogPollActivity;
 use App\Data\PollOptionInput;
 use App\Enums\PollActivityEvent;
+use App\Enums\PollOptionStatus;
 use App\Enums\PollStatus;
 use App\Exceptions\DuplicatePollOptionSubject;
 use App\Exceptions\PollOptionsAreImmutable;
@@ -41,6 +42,7 @@ class UpdatePollOption
             }
 
             $duplicate = $poll->options()
+                ->notRejected()
                 ->where('normalized_subject', $input->normalizedSubject())
                 ->whereKeyNot($option->getKey())
                 ->exists();
@@ -51,6 +53,23 @@ class UpdatePollOption
 
             $option->fill($input->toAttributes());
             $option->normalized_subject = $input->normalizedSubject();
+
+            /*
+             * A participant rewriting what they proposed sends it back for review;
+             * expanding the description of the same proposal does not. The owner
+             * approved a suggestion, and `normalized_subject` changing is exactly
+             * the definition of a different one. An owner editing needs no review —
+             * they are the reviewer.
+             */
+            $rewritten = $option->getOriginal('normalized_subject') !== $input->normalizedSubject();
+
+            if ($rewritten && ! $asOwner && $poll->moderatesParticipantOptions()) {
+                $option->status = PollOptionStatus::Pending;
+                $option->reviewed_at = null;
+                $option->reviewed_by_user_id = null;
+                $option->rejection_reason = null;
+            }
+
             $option->save();
 
             $this->log->handle($poll, PollActivityEvent::OptionUpdated, $actor, $participant, [

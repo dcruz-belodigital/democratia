@@ -4,7 +4,7 @@
 
 @php
     $formatted = fn ($moment): string => $presenter->formatted($poll, Carbon\CarbonImmutable::instance($moment));
-    $optionCount = $poll->options_count ?? $poll->options()->count();
+    $optionCount = $poll->approved_options_count ?? $poll->approvedOptions()->count();
     $enough = $poll->hasEnoughOptionsToVote();
 
     /*
@@ -20,6 +20,10 @@
         $poll->option_mode->isOpenToParticipants()
             ? __('polls.review.options_open')
             : __('polls.review.options_owner_only'),
+
+        // Only when it applies. A null would render an empty bullet — the array is
+        // rendered unfiltered, one line per rule.
+        $poll->moderatesParticipantOptions() ? __('polls.review.options_moderated') : null,
 
         $poll->voting_method->isApproval()
             ? trans_choice('polls.review.approval_limit', (int) $poll->approval_selection_limit, [
@@ -43,6 +47,8 @@
             ? __('polls.review.results_automatic')
             : __('polls.review.results_manual'),
     ];
+
+    $rules = array_values(array_filter($rules));
 @endphp
 
 {{--

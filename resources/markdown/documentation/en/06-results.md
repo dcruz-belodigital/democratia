@@ -12,8 +12,8 @@ including the person who created the poll.
 - The results page returns an authorization error, for participants and organiser alike.
 - No results link or button is rendered anywhere.
 - No page contains hidden result markup waiting to be revealed.
-- The totals are not even calculated. The query that computes them refuses to run for an unpublished
-  poll, so a mistake in a controller cannot leak a number.
+- The totals are not even calculated. Whatever asks for them is refused while the poll is unpublished,
+  so no page can leak a number by mistake.
 
 What the organiser **can** see during voting is participation: how many people were invited, how many
 joined, and how many submitted a ballot. Turnout is not secret; what people chose is.

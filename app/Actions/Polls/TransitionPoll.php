@@ -40,7 +40,7 @@ class TransitionPoll
         [$poll, $changed] = DB::transaction(function () use ($poll, $transition, $actor): array {
             /** @var Poll $fresh */
             $fresh = Poll::whereKey($poll->getKey())->lockForUpdate()->firstOrFail();
-            $fresh->loadCount('options');
+            $fresh->ensureApprovedOptionsCount();
 
             if ($this->alreadyApplied($fresh, $transition)) {
                 return [$fresh, false];
@@ -93,7 +93,7 @@ class TransitionPoll
         }
 
         if ($transition === PollTransition::StartVoting && ! $poll->hasEnoughOptionsToVote()) {
-            throw new InsufficientPollOptions($poll->minimumOptions());
+            throw new InsufficientPollOptions($poll->minimumOptions(), $poll->pendingOptions()->count());
         }
     }
 

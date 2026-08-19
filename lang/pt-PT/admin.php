@@ -11,6 +11,7 @@ return [
     'overview' => [
         'users_title' => 'Contas',
         'polls_title' => 'Votações por fase',
+        'polls_archived' => '(:count arquivadas)',
         'participation_title' => 'Participação',
         'secrecy_note' => 'Estes números são apenas contagens. Os totais por opção permanecem inacessíveis até uma votação publicar os resultados — essa regra aplica-se aos administradores exatamente como se aplica ao responsável de uma votação.',
     ],
@@ -76,6 +77,7 @@ return [
         'subheading' => 'Todas as votações desta plataforma, seja quem for o organizador.',
         'search_placeholder' => 'Pesquisar por título',
         'empty' => 'Ainda não existem votações nesta plataforma.',
+        'empty_archived' => 'Nenhuma votação desta plataforma está arquivada.',
         'all_scope' => 'Tudo nesta plataforma',
         'admin_notice' => 'Está a ver esta votação como administrador e não como responsável.',
     ],

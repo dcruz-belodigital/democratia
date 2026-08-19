@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Enums\PollOptionStatus;
 use App\Models\Participant;
 use App\Models\Poll;
 use App\Models\PollOption;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
@@ -79,6 +81,20 @@ class PollOptionFactory extends Factory
             'submitted_by_user_id' => null,
             'participant_id' => null,
             'submitted_by_name' => $name,
+        ]);
+    }
+
+    public function pending(): static
+    {
+        return $this->state(['status' => PollOptionStatus::Pending]);
+    }
+
+    public function rejected(?string $reason = null): static
+    {
+        return $this->state([
+            'status' => PollOptionStatus::Rejected,
+            'reviewed_at' => CarbonImmutable::now(),
+            'rejection_reason' => $reason,
         ]);
     }
 

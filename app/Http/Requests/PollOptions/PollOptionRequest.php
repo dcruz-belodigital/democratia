@@ -64,6 +64,7 @@ abstract class PollOptionRequest extends FormRequest
                 $normalized = PollOption::normalizeSubject((string) $this->input('subject'));
 
                 $exists = $this->poll()->options()
+                    ->notRejected()
                     ->where('normalized_subject', $normalized)
                     ->when($this->ignoredOptionId() !== null, fn ($query) => $query->whereKeyNot($this->ignoredOptionId()))
                     ->exists();

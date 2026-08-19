@@ -39,7 +39,14 @@ filterable by role, confirmation status and name or email. From an account's pag
 - **confirm its email address** on the holder's behalf, for when they cannot receive the email;
 - **delete it**, but only if it owns no polls and has taken part in none.
 
-**See platform counts.** The overview shows accounts, polls by phase, and participation totals.
+**Delete an archived poll permanently.** This is the one power an administrator has over a poll that its
+own owner does not. An owner can archive any poll of theirs that has finished, and restore it — but
+destroying it, with the votes other people cast in it and its whole audit trail, is not a decision one
+person takes about other people's participation. See [The poll lifecycle](/docs/poll-lifecycle).
+
+**See platform counts.** The overview shows accounts, polls by phase, and participation totals. Archived
+polls are included, with the archived figure shown separately — a total that fell whenever somebody tidied
+their dashboard would make this page understate the platform.
 
 ## Two things an administrator deliberately cannot do
 
@@ -91,25 +98,21 @@ next request and is written to the application log with who made it, so the prom
 after the fact.
 
 There is no way to grant the role through a form, a URL or an API. The role is deliberately not mass
-assignable, so adding `role=admin` to the registration or profile form achieves nothing — a test
-asserts exactly that. The only paths to the role are the administration area and the seeder.
+assignable, so adding `role=admin` to the registration or profile form achieves nothing — a test asserts
+exactly that. An administrator can only be made by another administrator, or by whoever set the
+installation up.
 
-## The seeded administrator
+## The first administrator
 
-Every installation is seeded with one administrator:
+Every installation begins with one, so that there is somebody able to administer it:
 
 ```
 dev@belodigital.com
 ```
 
-The password is `password` on a fresh install. Two safeguards apply:
+On a brand-new installation its password is `password`. **Change it on any installation reachable from
+outside the machine it runs on** — a known-password administrator is a known-password administrator.
+Whoever set the installation up can also give it a real password from the start.
 
-- The password is written **only when the account is created**. Re-running the seeder on an existing
-  installation refreshes the role and the confirmed address but never resets a password somebody has
-  changed.
-- Setting `DEMOCRATIA_ADMIN_PASSWORD` overrides the default, so a real deployment can provision the
-  account without a well-known password. Outside local and testing the seeder says out loud which
-  password it used.
-
-**Change it on any installation that is reachable from outside your machine.** A known-password
-administrator is a known-password administrator.
+Setting an installation up again never resets a password that has since been changed, so the account you
+are signed in to today keeps working.

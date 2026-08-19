@@ -51,12 +51,17 @@
                     :search-placeholder="__('dashboard.search_placeholder')"
                     :show-role="true"
                     :show-participation="true"
+                    :show-archive="true"
                 />
             </x-slot:controls>
 
             @include('polls.fragments.collection', [
                 'route' => route('dashboard'),
-                'emptyMessage' => $filters->isEmpty() ? __('dashboard.empty') : __('dashboard.empty_filtered'),
+                'emptyMessage' => match (true) {
+                    $filters->archive->isArchived() => __('dashboard.empty_archived'),
+                    $filters->isEmpty() => __('dashboard.empty'),
+                    default => __('dashboard.empty_filtered'),
+                },
             ])
         </x-refresh-region>
     </div>

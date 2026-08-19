@@ -58,6 +58,26 @@ return [
         'closes_at' => 'A recolha de opções fecha a :date.',
     ],
 
+    /*
+     * Rever o que os participantes sugerem. O verbo é «aprovar» e a recusa é «não
+     * aceite» em vez de «rejeitada» — o responsável está a decidir entre o que a
+     * votação põe à escolha, não a julgar quem fez a sugestão.
+     */
+    'moderation' => [
+        'approve' => 'Aprovar',
+        'reject' => 'Não aceitar',
+        'approved' => 'Opção aprovada. Passa a fazer parte da votação.',
+        'rejected' => 'Opção não aceite. Fica no registo, mas ninguém vai votar nela.',
+        'reason' => 'Motivo',
+        'reason_placeholder' => 'Porquê? (facultativo)',
+        'reason_help' => 'O motivo é facultativo e é mostrado a quem fez a sugestão.',
+        'rejected_because' => 'Não aceite: :reason',
+        'rejected_note' => 'Esta sugestão não foi aceite, pelo que não consta do boletim.',
+        'pending_note' => 'A aguardar aprovação do responsável. Mais ninguém a consegue ver por agora.',
+        'awaiting_heading' => 'A aguardar decisão sua',
+        'awaiting_note' => 'A votação não pode começar enquanto cada uma destas não for aprovada ou recusada.',
+    ],
+
     'errors' => [
         'not_accepting' => 'Esta votação não está a aceitar opções neste momento.',
         'immutable' => 'As opções já não podem ser alteradas porque a votação começou.',

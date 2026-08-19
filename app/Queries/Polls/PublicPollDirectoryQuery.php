@@ -34,11 +34,23 @@ final class PublicPollDirectoryQuery
     {
         $query = $this->cards->withCardData(Poll::query()->publiclyListed(), $viewer);
 
-        // The viewer is passed so a signed-in reader's own participation shows on
-        // the cards, but not to `applyTo`: the reader-specific filters belong to a
-        // personal collection, and offering them here would let a signed-out
-        // visitor's URL differ in meaning from a signed-in one's.
-        $paginator = $filters->applyTo($query)->paginate($perPage)->withQueryString();
+        /*
+         * The viewer is passed so a signed-in reader's own participation shows on
+         * the cards, but not to `applyTo`: the reader-specific filters belong to a
+         * personal collection, and offering them here would let a signed-out
+         * visitor's URL differ in meaning from a signed-in one's.
+         *
+         * The archive scope is forced back to its default for a stronger reason. It
+         * is not reader-specific, so it *would* apply here — and `?archive=archived`
+         * on a page anybody can reach is a visitor asking this query to show polls
+         * their owners put away. `publiclyListed()` does not exclude them; the
+         * model's scope does, and that is exactly what this filter would lift.
+         */
+        $paginator = $filters
+            ->onlyCurrent()
+            ->applyTo($query)
+            ->paginate($perPage)
+            ->withQueryString();
 
         $this->reconcile->handleMany(new Collection($paginator->items()));
 

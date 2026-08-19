@@ -25,10 +25,11 @@ return [
     'edit' => [
         'title' => 'Edit poll',
         'heading' => 'Poll settings',
-        'subheading' => 'Settings that would invalidate existing votes are locked once voting has started.',
+        'subheading' => 'The schedule decides which stage the poll is in, so changing a date takes effect straight away.',
         'submit' => 'Save settings',
         'updated' => 'Poll settings saved.',
-        'locked_notice' => 'Voting has started, so the voting method, the options and the schedule that has already elapsed can no longer change.',
+        'live_notice' => 'This poll is already running. Moving a date can take it to a different stage as soon as you save — you are shown exactly what will happen before anything changes.',
+        'locked_notice' => 'Votes have already been cast. The voting method can no longer change, and moving the schedule back to option collection deletes those votes permanently. You are shown exactly what will happen before anything changes.',
     ],
 
     'show' => [
@@ -45,10 +46,10 @@ return [
         'regenerate_link' => 'Regenerate link',
         'regenerate_confirm' => 'The current link will stop working for everyone who has it. Continue?',
         'regenerated' => 'A new participant link has been generated. The previous one no longer works.',
-        'danger_title' => 'Danger zone',
-        'delete_confirm' => 'This draft and its options will be deleted permanently. Continue?',
-        'deleted' => 'Draft deleted.',
-        'delete_note' => 'Only drafts can be deleted. Once a poll is published it can be cancelled, which keeps the record intact.',
+        'danger_title' => 'Archive',
+        'archived' => 'Poll archived. You can find it under the archived filter.',
+        'restored' => 'Poll restored.',
+        'purged' => 'Poll deleted permanently.',
     ],
 
     'fields' => [
@@ -63,6 +64,8 @@ return [
         'is_discoverable_help' => 'Anyone can then find it by browsing. Leave this off to share it by link only — it stays readable to whoever you send the link to, but is not advertised anywhere.',
         'voting_method' => 'How people vote',
         'option_mode' => 'Who adds the options',
+        'require_option_approval' => 'I approve suggestions before anyone can vote on them',
+        'require_option_approval_help' => 'Options you add yourself are always live. Anything a participant suggests waits for you, and stays out of the poll if you never accept it.',
         'approval_selection_limit' => 'Maximum options a participant may approve',
         'approval_selection_limit_help' => 'Must be at least one.',
         'max_participants' => 'Maximum number of participants',
@@ -120,6 +123,7 @@ return [
         'link_only' => 'shared by link only, not listed',
         'options_open' => 'Participants may suggest options while collection is open.',
         'options_owner_only' => 'Only you add options. Participants vote on the list you write.',
+        'options_moderated' => 'Suggestions from participants wait for the organiser before anybody can vote on them.',
         'ranking_all' => 'Voters must place every option in order, from best to worst.',
         'approval_limit' => 'Voters may approve up to :count option.|Voters may approve up to :count options.',
         'ballot_edits_allowed' => 'Voters may change their vote until voting closes.',
@@ -165,6 +169,7 @@ return [
         'participants' => 'Identified participants',
         'ballots' => 'Votes submitted',
         'options' => 'Options',
+        'pending_options' => 'Awaiting your approval',
         'turnout' => 'Turnout',
     ],
 
@@ -241,12 +246,65 @@ return [
         'public_notice' => 'This poll is public, so invitations are not needed. Anyone with the link can take part.',
     ],
 
+    /*
+     * The consequences of a settings change, shown to the owner before it is
+     * written and assembled one sentence per thing that happens. Deliberately not
+     * one paragraph: an owner about to delete forty votes should be able to find
+     * that line without reading around it.
+     */
+    'impact' => [
+        'heading' => 'These changes affect the poll as it stands',
+        'intro' => 'Here is what happens the moment you save.',
+        'phase_change' => 'The poll is at “:from” and moves straight to “:to”.',
+        'phase_unchanged' => 'The poll stays at “:status”.',
+        'deadline_moved' => ':field moves from :before to :after.',
+        'options_reopened' => 'Option collection reopens, so options can be added, edited and withdrawn again.',
+        'ballots_discarded' => 'The :count vote already submitted is deleted permanently.|All :count votes already submitted are deleted permanently.',
+        'points_reversed' => 'The points those votes earned are taken back.',
+        'results_withdrawn' => 'The published results are hidden again. Anyone who has already seen them cannot unsee them.',
+        'voting_opens' => 'Voting opens immediately and the list of options becomes final.',
+        'voting_resumes' => 'Voting opens again and the votes already cast are kept.',
+        'voting_closes' => 'Voting closes immediately and no further votes can be cast.',
+        'poll_closes' => 'The poll closes immediately, without a voting stage.',
+        'results_published' => 'The results are published immediately to everyone who can see the poll.',
+        'participants_notified' => 'Everyone taking part is notified of what changed.',
+        'irreversible' => 'Deleted votes cannot be recovered.',
+        'confirm' => 'Save anyway',
+        'keep_editing' => 'Keep editing',
+    ],
+
+    /*
+     * Archiving. The word "delete" is deliberately absent from everything an owner
+     * sees here — archiving is reversible and nothing is destroyed, and calling it
+     * deletion would make people hesitate over a safe action and trust an unsafe one.
+     * It appears once, on the administrator's permanent removal, where it is true.
+     */
+    'archive' => [
+        'badge' => 'Archived',
+        'banner_title' => 'This poll is archived',
+        'banner' => 'Archived on :date. Nobody can open it, its link no longer works, and nothing about it can be changed until it is restored.',
+        'note' => 'Archiving puts the poll away. It leaves every list and its link stops working, but nothing is lost and you can bring it back whenever you like.',
+        'action' => 'Archive poll',
+        'confirm' => 'The poll will leave every list and its participant link will stop working. You can restore it at any time. Continue?',
+        'restore_note' => 'Restoring puts the poll back where it was, with its options, votes and history intact.',
+        'restore_action' => 'Restore poll',
+        'restore_confirm' => 'The poll becomes visible again to everyone who could see it before. Continue?',
+        'purge_note' => 'Deleting permanently destroys this poll, every vote cast in it and its entire history. Only an administrator can do this, and nothing can undo it.',
+        'purge_action' => 'Delete permanently',
+        'purge_confirm' => '“:title” and its :ballots vote will be destroyed for good, along with its options, participants and history. Points earned from it are taken back. This cannot be undone. Continue?|“:title” and all :ballots votes will be destroyed for good, along with its options, participants and history. Points earned from it are taken back. This cannot be undone. Continue?',
+    ],
+
     'errors' => [
         'invalid_transition' => 'That is not possible while the poll is :status. Reload the page and try again.',
         'insufficient_options' => 'At least :count option is needed before voting can start.|At least :count options are needed before voting can start.',
+        'insufficient_approved_options' => 'Voting needs at least :count approved options, and :pending suggestion is still waiting for you. Approve or refuse it first.|Voting needs at least :count approved options, and :pending suggestions are still waiting for you. Approve or refuse them first.',
         'voting_method_locked' => 'The voting method cannot change because votes have already been submitted.',
         'schedule_not_chronological' => 'The schedule must run in order: collection opens, collection closes, voting opens, voting closes.',
-        'not_deletable' => 'Only drafts can be deleted. Cancel the poll instead.',
+        'not_archivable' => 'A poll that is :status is still asking something of its participants. Cancel it first, then archive it.',
+        'already_archived' => 'This poll is already archived.',
+        'not_archived' => 'Only an archived poll can be restored or deleted.',
+        'archived' => 'This poll is archived. Restore it before changing anything.',
+        'purge_admin_only' => 'Only an administrator can delete a poll permanently. Archiving it is reversible; this is not.',
         'at_capacity' => 'This poll has reached its maximum number of participants.',
         'private_requires_invitation' => 'This poll is private. Ask the organiser for an invitation.',
     ],

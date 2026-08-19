@@ -12,7 +12,24 @@
     <div class="lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-10">
         {{-- Sidebar --}}
         <div class="mb-8 lg:mb-0">
-            <div x-data="markdownNav" class="lg:sticky lg:top-6">
+            {{--
+                The sticky column scrolls itself.
+
+                A sidebar taller than the viewport was previously reachable only by scrolling the
+                *article*: `sticky` pins the column at the top of the screen, so everything past
+                the fold stayed there — the last few pages of the manual could not be reached
+                from the top of a page at all. Bounding the column to the viewport and giving the
+                list its own overflow puts every page within reach wherever the article happens
+                to be scrolled to.
+
+                Only the list scrolls. The collection heading and the filter box stay where they
+                are, so filtering cannot push its own results out of sight, and `overscroll-contain`
+                stops a flick past the end of the list carrying on into the article behind it.
+
+                All of it is `lg:`-gated, because below that width the sidebar is an ordinary
+                block above the article and has nothing to stick to.
+            --}}
+            <div x-data="markdownNav" class="lg:sticky lg:top-6 lg:flex lg:max-h-[calc(100dvh-3rem)] lg:flex-col">
                 <div class="mb-4">
                     <p class="text-xs font-semibold tracking-wide text-muted uppercase">
                         {{ $collection->label() }}
@@ -34,7 +51,10 @@
                     </div>
                 @endif
 
-                <nav aria-label="{{ $collection->label() }}" class="space-y-5">
+                <nav
+                    aria-label="{{ $collection->label() }}"
+                    class="space-y-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pr-2"
+                >
                     @foreach ($groups as $sectionTitle => $sectionPages)
                         <div data-nav-group>
                             @if ($sectionTitle !== '')
@@ -72,7 +92,7 @@
                     </p>
                 </nav>
 
-                <div class="mt-6 border-t border-line pt-4">
+                <div class="mt-6 border-t border-line pt-4 lg:shrink-0">
                     <a
                         href="{{ route($collection === App\Enums\MarkdownCollection::Documentation
                             ? 'changelog.index'
@@ -144,7 +164,7 @@
             {{-- On this page --}}
             @if (count($page->headings) > 1)
                 <aside class="mt-10 xl:mt-0">
-                    <div class="xl:sticky xl:top-6">
+                    <div class="xl:sticky xl:top-6 xl:max-h-[calc(100dvh-3rem)] xl:overflow-y-auto xl:overscroll-contain xl:pr-2">
                         <p class="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">
                             {{ __('docs.nav.on_this_page') }}
                         </p>

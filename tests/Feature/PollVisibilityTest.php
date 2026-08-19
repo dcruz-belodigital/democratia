@@ -101,7 +101,7 @@ it('stops another user managing a poll', function () {
     $this->actingAs($stranger)->get(route('polls.show', $poll))->assertNotFound();
     $this->actingAs($stranger)->get(route('polls.edit', $poll))->assertNotFound();
     $this->actingAs($stranger)->put(route('polls.update', $poll), pollPayload())->assertNotFound();
-    $this->actingAs($stranger)->delete(route('polls.destroy', $poll))->assertNotFound();
+    $this->actingAs($stranger)->delete(route('polls.archive', $poll))->assertNotFound();
     $this->actingAs($stranger)->get(route('polls.options.index', $poll))->assertNotFound();
     $this->actingAs($stranger)->get(route('polls.invitations.index', $poll))->assertNotFound();
 });

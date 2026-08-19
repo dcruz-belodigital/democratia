@@ -71,6 +71,20 @@ final class PollCardPresenter
      */
     public function primaryAction(Poll $poll, ?User $user): ?array
     {
+        /*
+         * An archived poll has exactly one page, and it is the management view —
+         * every participant-facing route binds by `public_id` without `withTrashed()`
+         * and would resolve to nothing. Without this an administrator browsing the
+         * archived polls of the platform would get a grid of cards linking to 404s,
+         * because the status branches below would send them to the results.
+         */
+        if ($poll->trashed()) {
+            return [
+                'label' => __('polls.card.action_manage'),
+                'url' => route('polls.show', $poll),
+            ];
+        }
+
         if ($poll->isOwnedBy($user)) {
             return [
                 'label' => $poll->status === PollStatus::Draft

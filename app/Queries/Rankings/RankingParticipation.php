@@ -39,8 +39,15 @@ final class RankingParticipation
             ->groupBy('participants.user_id')
             ->pluck(DB::raw('COUNT(*) as total'), 'participants.user_id');
 
-        // Drafts are excluded: a poll nobody has seen is not a contribution.
-        $polls = Poll::query()
+        /*
+         * Drafts are excluded: a poll nobody has seen is not a contribution.
+         *
+         * Archived ones are not. This number is public and it is a statement about
+         * what somebody has done, not about what you can go and open — and an
+         * administrator archiving a poll must not quietly lower its owner's standing
+         * on a leaderboard neither of them was looking at.
+         */
+        $polls = Poll::withTrashed()
             ->whereIn('owner_id', $userIds)
             ->participantVisible()
             ->groupBy('owner_id')

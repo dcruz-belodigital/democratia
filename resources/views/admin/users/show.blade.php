@@ -68,6 +68,9 @@
                                     <span class="mt-1 flex flex-wrap gap-1.5">
                                         <x-badge>{{ $poll->visibility->label() }}</x-badge>
                                         <x-badge>{{ $poll->voting_method->label() }}</x-badge>
+                                        @if ($poll->trashed())
+                                            <x-badge variant="warning">{{ __('polls.archive.badge') }}</x-badge>
+                                        @endif
                                     </span>
                                 </div>
 

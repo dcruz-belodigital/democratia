@@ -109,9 +109,3 @@ Com três opções, o primeiro lugar vale 2 e o segundo 1.
 Alpha e Beta estão iguais com 6. Alpha teve três primeiros lugares contra dois de Beta, pelo que
 **Alpha vence no primeiro critério de desempate.** A página de resultados indica exatamente isso, nomeando
 a posição 1 como aquilo que as separou.
-
-## Acrescentar outro método
-
-Os dois algoritmos de pontuação assentam num contrato pequeno, e nenhum controlador ou vista sabe qual
-está em uso. Acrescentar Condorcet, voto alternativo ou pontuação directa significa escrever uma classe.
-Consulte [Para quem desenvolve](/docs/for-developers).

@@ -99,10 +99,13 @@ abstract class PersistBallot
     /**
      * The options a ballot for this poll may refer to.
      *
+     * Approved ones only. An option still waiting for the owner to look at it, or
+     * one they turned down, is on the poll's record but is not on its ballot.
+     *
      * @return array<int, int>
      */
     protected function eligibleOptionIds(Poll $poll): array
     {
-        return array_map('intval', $poll->options()->orderBy('position')->orderBy('id')->pluck('id')->all());
+        return array_map('intval', $poll->approvedOptions()->pluck('id')->all());
     }
 }

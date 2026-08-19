@@ -33,7 +33,10 @@ class PublicPollController
             'poll' => $poll,
             'participant' => $participant,
             'ballot' => $participant?->ballot()->first(),
-            'options' => $poll->options()->with('submittedByUser:id,name')->get(),
+            // Approved options, plus this reader's own whatever became of them. The
+            // fragment below must ask the identical question — it *is* this page,
+            // refreshed — so both go through the same scope.
+            'options' => $poll->options()->visibleTo($participant)->with('submittedByUser:id,name')->get(),
             'canSubmitOption' => Gate::allows('submitOption', $poll),
             'canVote' => Gate::allows('submitBallot', $poll),
             'canSeeResults' => Gate::allows('viewResults', $poll),

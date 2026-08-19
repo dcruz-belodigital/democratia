@@ -7,6 +7,7 @@ namespace App\Actions\PollOptions;
 use App\Actions\Polls\LogPollActivity;
 use App\Data\PollOptionInput;
 use App\Enums\PollActivityEvent;
+use App\Enums\PollOptionStatus;
 use App\Enums\PollStatus;
 use App\Exceptions\DuplicatePollOptionSubject;
 use App\Exceptions\PollNotAcceptingOptions;
@@ -38,11 +39,25 @@ class AddPollOption
 
             $maximum = (int) config('democratia.polls.maximum_options');
 
+            /*
+             * The two checks below count deliberately different sets, and the
+             * asymmetry is the point rather than an oversight.
+             *
+             * The cap counts every row a poll has ever accumulated, rejected ones
+             * included. It is an abuse ceiling, and excluding rejections would make
+             * submit-reject-resubmit an unbounded loop that costs the owner a click
+             * each time and costs the attacker nothing.
+             *
+             * The duplicate check ignores rejections. A refused suggestion must not
+             * become a permanent veto on its subject — and telling a stranger their
+             * idea is a "duplicate" of something they cannot see would leak both the
+             * existence and the wording of an option the owner turned down.
+             */
             if ($poll->options()->count() >= $maximum) {
                 throw new TooManyPollOptions($maximum);
             }
 
-            if ($poll->options()->where('normalized_subject', $input->normalizedSubject())->exists()) {
+            if ($poll->options()->notRejected()->where('normalized_subject', $input->normalizedSubject())->exists()) {
                 throw new DuplicatePollOptionSubject;
             }
 
@@ -56,6 +71,7 @@ class AddPollOption
             $option->participant_id = $participant?->getKey();
             $option->normalized_subject = $input->normalizedSubject();
             $option->position = (int) $poll->options()->max('position') + 1;
+            $option->status = $this->initialStatus($poll, $asOwner);
             $option->save();
 
             $this->log->handle($poll, PollActivityEvent::OptionAdded, $actor, $participant, [
@@ -64,6 +80,20 @@ class AddPollOption
 
             return $option;
         });
+    }
+
+    /**
+     * Whether this option counts straight away.
+     *
+     * Pending only where the owner asked to review what participants suggest, and
+     * only for suggestions that are not their own — an owner does not queue work
+     * for themselves, and the setting is about what other people add.
+     */
+    private function initialStatus(Poll $poll, bool $asOwner): PollOptionStatus
+    {
+        return $poll->moderatesParticipantOptions() && ! $asOwner
+            ? PollOptionStatus::Pending
+            : PollOptionStatus::Approved;
     }
 
     private function assertAcceptingOptions(Poll $poll, bool $asOwner): void

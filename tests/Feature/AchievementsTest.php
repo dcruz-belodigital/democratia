@@ -487,9 +487,11 @@ it('stops on an unknown achievement key rather than evaluating everything', func
 */
 
 it('documents every achievement, with the points it actually pays', function (string $locale) {
-    $path = resource_path("markdown/documentation/{$locale}/22-achievements.md");
+    // Matched by slug, not by the ordering prefix: renumbering the manual is not a
+    // change to what it says about achievements.
+    $path = collect(glob(resource_path("markdown/documentation/{$locale}/*-achievements.md")))->first();
 
-    expect($path)->toBeReadableFile();
+    expect($path)->not->toBeNull()->toBeReadableFile();
 
     $contents = file_get_contents($path);
     $registry = app(AchievementRegistry::class);

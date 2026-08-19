@@ -12,8 +12,8 @@ a todos, incluindo a pessoa que criou a votação.
 - A página de resultados devolve um erro de autorização, tanto para participantes como para o organizador.
 - Não é apresentada qualquer ligação ou botão de resultados em nenhum lugar.
 - Nenhuma página contém marcação de resultados escondida à espera de ser revelada.
-- Os totais nem sequer são calculados. A consulta que os calcula recusa-se a correr para uma votação não
-  publicada, pelo que um erro num controlador não consegue expor um número.
+- Os totais nem sequer são calculados. Enquanto a votação não estiver publicada, qualquer pedido dos
+  totais é recusado, pelo que nenhuma página consegue expor um número por engano.
 
 O que o organizador **pode** ver durante a votação é a participação: quantas pessoas foram convidadas,
 quantas entraram e quantas submeteram um boletim. A afluência não é secreta; o que as pessoas escolheram é.

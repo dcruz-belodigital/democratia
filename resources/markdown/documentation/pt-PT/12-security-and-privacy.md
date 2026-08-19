@@ -14,12 +14,12 @@ votações para onde são convidados. Os administradores acedem além disso a to
 contas — mas não a totais não publicados, nem à urna de uma votação privada. O raciocínio está em
 [Perfis e administração](/docs/roles-and-administration).
 
-O perfil **não é atribuível em massa**. Acrescentar `role=admin` ao formulário de registo ou de perfil não faz
-nada; os únicos caminhos para o perfil são a área de administração e o seeder, e cada alteração é escrita no
-registo da aplicação com o administrador que a fez.
+O perfil não pode ser concedido através de um formulário, de uma ligação ou de um endereço. Um administrador
+é criado por outro administrador, na área de administração, ou por quem instalou a plataforma — e cada
+alteração fica registada com o administrador que a fez.
 
-O registo está aberto a qualquer pessoa e cria sempre um membro. As palavras-passe são cifradas pela framework
-e nunca guardadas ou registadas de forma recuperável. Alterar a palavra-passe exige a atual.
+O registo está aberto a qualquer pessoa e cria sempre um membro. As palavras-passe são cifradas e nunca
+guardadas ou registadas de forma recuperável. Alterar a palavra-passe exige a atual.
 
 **É exigido um endereço de email confirmado** para criar ou gerir uma votação e para votar. Até confirmar,
 pode iniciar sessão e ver um aviso a pedi-lo. Consultar uma votação pública não é afetado: para isso não é
@@ -85,6 +85,13 @@ A base de dados, e não apenas a aplicação, garante:
 
 Esta última é o que torna as opções verdadeiramente imutáveis depois de a votação começar. A aplicação também
 recusa, mas é a base de dados que o torna impossível.
+
+Há exatamente duas formas de ultrapassar isto, e nenhuma delas a contorna. Um organizador que recue o
+calendário até à recolha de opções elimina todos os boletins da votação, às claras, depois de o confirmar e
+com todos os participantes notificados. Um administrador que elimine de forma permanente uma votação
+arquivada destrói os boletins juntamente com tudo o resto que ela continha. Em ambos os casos as opções
+tornam-se removíveis porque os boletins já deixaram de existir — nunca enquanto existem. Ver
+[O ciclo de vida de uma votação](/docs/poll-lifecycle).
 
 Uma submissão com duplo clique produz um boletim, não dois, e não um erro.
 

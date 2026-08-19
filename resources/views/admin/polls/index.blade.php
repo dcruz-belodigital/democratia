@@ -11,12 +11,15 @@
                     :filters="$filters"
                     :mode="$mode"
                     :search-placeholder="__('admin.polls.search_placeholder')"
+                    :show-archive="true"
                 />
             </x-slot:controls>
 
             @include('polls.fragments.collection', [
                 'route' => route('admin.polls.index'),
-                'emptyMessage' => __('admin.polls.empty'),
+                'emptyMessage' => $filters->archive->isArchived()
+                    ? __('admin.polls.empty_archived')
+                    : __('admin.polls.empty'),
             ])
         </x-refresh-region>
     </div>

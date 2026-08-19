@@ -34,6 +34,7 @@ abstract class PollConfigurationRequest extends FormRequest
             'is_discoverable' => ['required', 'boolean'],
             'voting_method' => ['required', Rule::enum(VotingMethod::class)],
             'option_mode' => ['required', Rule::enum(PollOptionMode::class)],
+            'require_option_approval' => ['required', 'boolean'],
 
             'approval_selection_limit' => [
                 Rule::requiredIf(fn (): bool => $this->input('voting_method') === VotingMethod::Approval->value),
@@ -67,6 +68,7 @@ abstract class PollConfigurationRequest extends FormRequest
     {
         $this->merge([
             'is_discoverable' => $this->boolean('is_discoverable'),
+            'require_option_approval' => $this->boolean('require_option_approval'),
             'publish_results_automatically' => $this->boolean('publish_results_automatically'),
             'allow_ballot_edits' => $this->boolean('allow_ballot_edits'),
             'allow_participant_option_edits' => $this->boolean('allow_participant_option_edits'),

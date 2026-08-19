@@ -7,6 +7,7 @@
     'showRole' => false,
     'showParticipation' => false,
     'showVisibility' => true,
+    'showArchive' => false,
 ])
 
 @php
@@ -28,6 +29,23 @@
             : null,
         $showParticipation
             ? ['name' => 'participation', 'label' => __('common.filters.participation'), 'cases' => App\Enums\PollParticipationState::cases(), 'current' => $filters->participation]
+            : null,
+        /*
+         * The odd one out, and the `any => false` is why it is spelled out here rather
+         * than folded in above: every other filter means "no constraint" when unset,
+         * while this one has a real default. There is no "any" to offer, and it counts
+         * as applied only when it differs from that default — the same contract the
+         * leaderboard's period uses.
+         */
+        $showArchive
+            ? [
+                'name' => 'archive',
+                'label' => __('common.filters.archive'),
+                'cases' => App\Enums\PollArchiveFilter::cases(),
+                'current' => $filters->archive,
+                'any' => false,
+                'active' => $filters->archive !== App\Enums\PollArchiveFilter::default(),
+            ]
             : null,
     ]));
 @endphp

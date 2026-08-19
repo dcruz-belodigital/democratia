@@ -79,6 +79,7 @@ return [
     'show_needs_action' => 'Show those',
     'empty' => 'Nothing here yet. Create a poll, or find one to take part in.',
     'empty_filtered' => 'No polls match these filters.',
+    'empty_archived' => 'You have not archived any polls.',
 
     'quick_actions' => [
         'heading' => 'Quick actions',

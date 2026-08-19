@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\UserRole;
 use App\Models\Poll;
 use App\Models\PollInvitation;
 use App\Models\User;
@@ -56,13 +57,55 @@ it('reserves poll management for the owner', function () {
     }
 });
 
-it('allows deletion only while a poll is a draft', function () {
+it('allows archiving only a poll that has finished asking something of people', function () {
     $owner = verifiedUser();
 
-    expect(allows($owner, 'delete', Poll::factory()->forOwner($owner)->draft()->create()))->toBeTrue()
-        ->and(allows($owner, 'delete', Poll::factory()->forOwner($owner)->collectingOptions()->create()))->toBeFalse()
-        ->and(allows($owner, 'delete', Poll::factory()->forOwner($owner)->voting()->create()))->toBeFalse()
-        ->and(allows($owner, 'delete', Poll::factory()->forOwner($owner)->resultsPublished()->create()))->toBeFalse();
+    expect(allows($owner, 'archive', Poll::factory()->forOwner($owner)->draft()->create()))->toBeTrue()
+        ->and(allows($owner, 'archive', Poll::factory()->forOwner($owner)->closed()->create()))->toBeTrue()
+        ->and(allows($owner, 'archive', Poll::factory()->forOwner($owner)->resultsPublished()->create()))->toBeTrue()
+        ->and(allows($owner, 'archive', Poll::factory()->forOwner($owner)->cancelled()->create()))->toBeTrue()
+        ->and(allows($owner, 'archive', Poll::factory()->forOwner($owner)->collectingOptions()->create()))->toBeFalse()
+        ->and(allows($owner, 'archive', Poll::factory()->forOwner($owner)->voting()->create()))->toBeFalse();
+});
+
+it('allows restoring an archived poll and nothing else', function () {
+    $owner = verifiedUser();
+    $archived = Poll::factory()->forOwner($owner)->closed()->archived()->create();
+    $live = Poll::factory()->forOwner($owner)->closed()->create();
+
+    expect(allows($owner, 'restore', $archived))->toBeTrue()
+        ->and(allows($owner, 'restore', $live))->toBeFalse();
+});
+
+/**
+ * The rule that looks like an oversight and is the point: an owner may put their
+ * poll away, but erasing the votes other people cast in it is not their decision.
+ */
+it('reserves permanent deletion for administrators, refusing even the owner', function () {
+    $owner = verifiedUser();
+    $admin = verifiedUser(['role' => UserRole::Admin]);
+    $archived = Poll::factory()->forOwner($owner)->resultsPublished()->archived()->create();
+
+    expect(allows($owner, 'forceDelete', $archived))->toBeFalse()
+        ->and(allows($admin, 'forceDelete', $archived))->toBeTrue()
+        ->and(allows(null, 'forceDelete', $archived))->toBeFalse();
+
+    // An admin may not destroy a poll that has not been put away first.
+    expect(allows($admin, 'forceDelete', Poll::factory()->forOwner($owner)->closed()->create()))->toBeFalse();
+});
+
+it('refuses every write on an archived poll, for its owner and for an admin alike', function () {
+    $owner = verifiedUser();
+    $admin = verifiedUser(['role' => UserRole::Admin]);
+    $poll = Poll::factory()->forOwner($owner)->privateVisibility()->closed()->archived()->create();
+
+    foreach (['update', 'transition', 'manageOptions', 'manageInvitations', 'regeneratePublicId'] as $ability) {
+        expect(allows($owner, $ability, $poll))->toBeFalse("owner should not be allowed to {$ability} an archived poll")
+            ->and(allows($admin, $ability, $poll))->toBeFalse("admin should not be allowed to {$ability} an archived poll");
+    }
+
+    // Reading it is still allowed — it is the only page an archived poll has.
+    expect(allows($owner, 'viewParticipation', $poll))->toBeTrue();
 });
 
 it('allows option management only before voting starts', function () {

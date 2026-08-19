@@ -201,6 +201,11 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
      */
     public function isDeletable(): bool
     {
-        return ! $this->polls()->exists() && ! $this->participants()->exists();
+        // Archived polls count. They are soft-deleted, so the default scope hides
+        // them — but `polls.owner_id` is RESTRICT, so the database would refuse the
+        // delete anyway and an admin would get a foreign-key error where this class
+        // promises a domain one. UserPolicy::delete reads this too, so without
+        // `withTrashed()` the admin page also offers a button that cannot work.
+        return ! $this->polls()->withTrashed()->exists() && ! $this->participants()->exists();
     }
 }

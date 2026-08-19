@@ -37,7 +37,7 @@ class AwardOptionAcceptedPoints
 
         $credited = 0;
 
-        $poll->options()
+        $poll->approvedOptions()
             ->whereNotNull('submitted_by_user_id')
             ->whereNot('submitted_by_user_id', $poll->owner_id)
             ->with('submittedByUser')

@@ -23,6 +23,7 @@ use App\Http\Controllers\Polls\PollController;
 use App\Http\Controllers\Polls\PollFragmentController;
 use App\Http\Controllers\Polls\PollInvitationController;
 use App\Http\Controllers\Polls\PollOptionController;
+use App\Http\Controllers\Polls\PollOptionReviewController;
 use App\Http\Controllers\Polls\PollPinController;
 use App\Http\Controllers\Polls\PollPublicIdController;
 use App\Http\Controllers\Polls\PollResultController;
@@ -222,14 +223,36 @@ Route::middleware(['auth', 'verified'])->prefix('dashboard')->group(function ():
     */
     Route::post('/polls/{poll}/pin', PollPinController::class)->name('polls.pin');
 
+    /*
+    |--------------------------------------------------------------------------
+    | Archived polls
+    |--------------------------------------------------------------------------
+    |
+    | Both bind a poll the default scope hides, so both opt in with `withTrashed()`.
+    | Both also sit outside `poll.current`: an archived poll's clock has stopped, so
+    | reconciling one would be a write to a row that is supposed to be inert.
+    |
+    | Archiving itself is *not* here. It stays inside `poll.current`, because
+    | "only a finished poll may be archived" has to be true of the poll's status at
+    | the moment of the click, not of a status read some minutes earlier.
+    |
+    */
+    Route::post('/polls/{poll}/restore', [PollController::class, 'restore'])
+        ->withTrashed()
+        ->name('polls.restore');
+
+    Route::delete('/polls/{poll}/purge', [PollController::class, 'purge'])
+        ->withTrashed()
+        ->name('polls.purge');
+
     Route::get('/polls/create', [PollController::class, 'create'])->name('polls.create');
     Route::post('/polls', [PollController::class, 'store'])->name('polls.store');
 
     Route::middleware('poll.current')->group(function (): void {
-        Route::get('/polls/{poll}', [PollController::class, 'show'])->name('polls.show');
+        Route::get('/polls/{poll}', [PollController::class, 'show'])->withTrashed()->name('polls.show');
         Route::get('/polls/{poll}/edit', [PollController::class, 'edit'])->name('polls.edit');
         Route::put('/polls/{poll}', [PollController::class, 'update'])->name('polls.update');
-        Route::delete('/polls/{poll}', [PollController::class, 'destroy'])->name('polls.destroy');
+        Route::delete('/polls/{poll}', [PollController::class, 'archive'])->name('polls.archive');
 
         Route::post('/polls/{poll}/transitions/{transition}', [PollTransitionController::class, 'store'])
             ->name('polls.transitions.store');
@@ -249,6 +272,19 @@ Route::middleware(['auth', 'verified'])->prefix('dashboard')->group(function ():
             ->name('polls.options.destroy');
         Route::post('/polls/{poll}/options/order', [PollOptionController::class, 'reorder'])
             ->name('polls.options.reorder');
+
+        /*
+        | Deciding whether a suggestion joins the poll. Scoped like the other option
+        | routes so an id from another poll cannot be reviewed through this one, and
+        | inside `poll.current` so the phase the policy reads is the phase the poll
+        | is actually in — an approval a second after voting opened must be refused.
+        */
+        Route::post('/polls/{poll}/options/{option}/approve', [PollOptionReviewController::class, 'approve'])
+            ->scopeBindings()
+            ->name('polls.options.approve');
+        Route::post('/polls/{poll}/options/{option}/reject', [PollOptionReviewController::class, 'reject'])
+            ->scopeBindings()
+            ->name('polls.options.reject');
 
         Route::get('/polls/{poll}/invitations', [PollInvitationController::class, 'index'])
             ->name('polls.invitations.index');

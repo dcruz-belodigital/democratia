@@ -41,7 +41,7 @@ class BallotController
             'participant' => $participant,
             // The submitter is eager-loaded because the ballot credits options
             // to their contributor; without it every option costs a query.
-            'options' => $poll->options()->with('submittedByUser:id,name')->get(),
+            'options' => $poll->approvedOptions()->with('submittedByUser:id,name')->get(),
             'existingRanks' => $ballot?->preferences
                 ->mapWithKeys(fn ($preference): array => [(int) $preference->poll_option_id => (int) $preference->rank])
                 ->all() ?? [],

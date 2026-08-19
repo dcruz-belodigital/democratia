@@ -30,6 +30,17 @@
         <x-alert variant="warning" class="mb-6">{{ __('admin.polls.admin_notice') }}</x-alert>
     @endunless
 
+    {{--
+        Not dismissible, because it is not a message about something that happened —
+        it is the standing condition of everything below it. Closing it would hide
+        something still true, and every control on this page is refused while it is.
+    --}}
+    @if ($poll->trashed())
+        <x-alert variant="warning" class="mb-6" :title="__('polls.archive.banner_title')">
+            {{ __('polls.archive.banner', ['date' => $poll->archived_at->setTimezone($poll->timezone)->isoFormat('LLL')]) }}
+        </x-alert>
+    @endif
+
     <div class="grid gap-6 lg:grid-cols-3">
         <div class="space-y-6 lg:col-span-2">
             <x-card>
@@ -142,16 +153,53 @@
                 </x-card>
             @endif
 
-            @if ($canDelete)
+            @if ($canArchive || $canRestore || $canPurge)
                 <x-card :title="__('polls.show.danger_title')">
-                    <p class="mb-4 text-sm text-muted">{{ __('polls.show.delete_note') }}</p>
+                    @if ($canArchive)
+                        <p class="mb-4 text-sm text-muted">{{ __('polls.archive.note') }}</p>
 
-                    <x-confirm-form
-                        :action="route('polls.destroy', $poll)"
-                        method="DELETE"
-                        :label="__('app.actions.delete')"
-                        :message="__('polls.show.delete_confirm')"
-                    />
+                        <x-confirm-form
+                            :action="route('polls.archive', $poll)"
+                            method="DELETE"
+                            :label="__('polls.archive.action')"
+                            :message="__('polls.archive.confirm')"
+                            variant="secondary"
+                        />
+                    @endif
+
+                    @if ($canRestore)
+                        <p class="mb-4 text-sm text-muted">{{ __('polls.archive.restore_note') }}</p>
+
+                        <x-confirm-form
+                            :action="route('polls.restore', $poll)"
+                            :label="__('polls.archive.restore_action')"
+                            :message="__('polls.archive.restore_confirm')"
+                            variant="secondary"
+                        />
+                    @endif
+
+                    {{--
+                        Only an administrator reaches this, and never the owner on their
+                        own poll: erasing votes other people cast is not one person's
+                        decision. The counts above this card are the point of showing it
+                        here rather than as a button on a list — an irreversible action
+                        should be taken while looking at what it destroys.
+                    --}}
+                    @if ($canPurge)
+                        <div @class(['mt-6 border-t border-line pt-6' => $canRestore])>
+                            <p class="mb-4 text-sm text-muted">{{ __('polls.archive.purge_note') }}</p>
+
+                            <x-confirm-form
+                                :action="route('polls.purge', $poll)"
+                                method="DELETE"
+                                :label="__('polls.archive.purge_action')"
+                                :message="__('polls.archive.purge_confirm', [
+                                    'ballots' => $summary['ballots'],
+                                    'title' => $poll->title,
+                                ])"
+                            />
+                        </div>
+                    @endif
                 </x-card>
             @endif
         </div>

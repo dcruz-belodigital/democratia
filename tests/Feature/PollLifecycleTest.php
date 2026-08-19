@@ -313,21 +313,24 @@ it('cannot be transitioned out of the cancelled state', function () {
         ->toThrow(InvalidPollTransition::class);
 });
 
-it('deletes a draft but never a published poll', function () {
+it('archives a finished poll but never one that is still running', function () {
     $owner = verifiedUser();
 
     $draft = Poll::factory()->forOwner($owner)->draft()->create();
     optionsFor($draft, ['First', 'Second']);
 
     $this->actingAs($owner)
-        ->delete(route('polls.destroy', $draft))
+        ->delete(route('polls.archive', $draft))
         ->assertRedirect(route('dashboard'));
 
-    expect(Poll::whereKey($draft->getKey())->exists())->toBeFalse();
+    // Gone from view, not gone. Asserted both ways round on purpose: the first
+    // half alone would pass just as well if the row had been destroyed.
+    expect(Poll::whereKey($draft->getKey())->exists())->toBeFalse()
+        ->and(Poll::withTrashed()->whereKey($draft->getKey())->exists())->toBeTrue();
 
     $live = Poll::factory()->forOwner($owner)->voting()->create();
 
-    $this->actingAs($owner)->delete(route('polls.destroy', $live))->assertForbidden();
+    $this->actingAs($owner)->delete(route('polls.archive', $live))->assertForbidden();
 
     expect(Poll::whereKey($live->getKey())->exists())->toBeTrue();
 });

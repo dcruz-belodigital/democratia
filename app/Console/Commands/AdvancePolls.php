@@ -56,7 +56,7 @@ class AdvancePolls extends Command
 
         Poll::query()
             ->possiblyDueForTransition($now)
-            ->withCount('options')
+            ->withApprovedOptionsCount()
             ->orderBy('id')
             ->chunkById($chunk, function ($polls) use ($reconcile, $now, &$count): void {
                 foreach ($polls as $poll) {

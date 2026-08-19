@@ -104,7 +104,10 @@ class BackfillPointsCommand extends Command
             }
         });
 
-        Poll::query()
+        // Archived polls are included. This command restates the ledger from what
+        // happened, and a poll being archived does not unmake the points it earned —
+        // every award it writes is idempotent, so a poll already credited is skipped.
+        Poll::withTrashed()
             ->whereNotIn('status', [PollStatus::Draft->value, PollStatus::Cancelled->value])
             ->with('owner')
             ->orderBy('id')
@@ -116,7 +119,7 @@ class BackfillPointsCommand extends Command
                 &$awarded,
             ): void {
                 foreach ($polls as $poll) {
-                    $poll->loadCount('options');
+                    $poll->ensureApprovedOptionsCount();
 
                     if ($published->handle($poll) !== null) {
                         $awarded['polls_published']++;

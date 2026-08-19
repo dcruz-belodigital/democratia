@@ -179,7 +179,11 @@ it('offers each collection a link to the other', function () {
 });
 
 it('marks the current page for assistive technology', function () {
-    $this->get(route('docs.show', 'installation'))
+    // Asks the library for a page rather than naming one, so removing or renaming a
+    // documentation page cannot fail a test that is not about any particular page.
+    $page = library()->pages(MarkdownCollection::Documentation)->get(1);
+
+    $this->get(route('docs.show', $page->slug))
         ->assertSuccessful()
         ->assertSee('aria-current="page"', escape: false);
 });

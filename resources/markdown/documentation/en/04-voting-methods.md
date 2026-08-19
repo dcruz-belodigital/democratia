@@ -104,9 +104,3 @@ With three options, first place is worth 2 and second 1.
 
 Alpha and Beta are level on 6. Alpha had three first places against Beta's two, so **Alpha wins on the
 first tie-break.** The results page reports exactly that, naming position 1 as what separated them.
-
-## Adding another method
-
-The two scorers sit behind one small contract, and no controller or view knows which one is in use.
-Adding Condorcet, instant-runoff or score voting means writing one class. See
-[For developers](/docs/for-developers).

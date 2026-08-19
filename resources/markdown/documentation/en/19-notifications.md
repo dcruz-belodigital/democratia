@@ -24,6 +24,23 @@ The cards appear over the page without moving anything, disappear after about fi
 a close button. Hovering or focusing one pauses its countdown so it cannot vanish mid-sentence. If
 your system asks for reduced motion, they appear and disappear without movement.
 
+## What is sent, and to whom
+
+| Notification | When it is sent | Who receives it |
+| --- | --- | --- |
+| **You were invited to a poll** | immediately, on invitation | the people invited |
+| **Voting is open** | when voting starts | private polls: the invitees; public polls: everyone taking part |
+| **Voting closes soon** | within 24 hours of closing | only those who have not voted yet |
+| **Results published** | on publication | everyone who can see the poll |
+
+Each of these is sent **once per poll and never repeated**, however many times the poll is opened or
+however long the platform was away. Nobody is pestered about a deadline they have already met: the
+reminder goes only to people without a ballot in.
+
+Participants from before accounts were required receive nothing at all, because Democratia has no way to
+reach them — a cookie is not an address. See
+[Accounts and participation](/docs/accounts-and-participation).
+
 ## Reading
 
 Opening your notifications does **not** mark them read. This is deliberate: a list that clears itself

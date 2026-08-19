@@ -53,6 +53,7 @@ return [
         'method' => 'Voting method',
         'role' => 'Your role',
         'participation' => 'Your participation',
+        'archive' => 'Archive',
         'remove' => 'Remove the :filter filter',
     ],
 

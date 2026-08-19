@@ -13,12 +13,12 @@ part in the polls they are invited to. Administrators additionally reach every p
 account — but not unpublished totals, and not a private poll's ballot box. The reasoning is in
 [Roles and administration](/docs/roles-and-administration).
 
-The role is **not mass assignable**. Adding `role=admin` to the registration or profile form does
-nothing; the only paths to the role are the administration area and the seeder, and every change is
-written to the application log with the administrator who made it.
+The role cannot be granted through a form, a link or an address. An administrator is made by another
+administrator, from the administration area, or by whoever set the installation up — and every change is
+recorded with the administrator who made it.
 
-Registration is open to anyone, and always creates a member. Passwords are hashed by the framework and never stored or logged in any
-recoverable form. Changing your password requires your current one.
+Registration is open to anyone, and always creates a member. Passwords are hashed, and never stored or
+logged in any recoverable form. Changing your password requires your current one.
 
 **A confirmed email address is required** to create or manage a poll and to vote. Until you confirm, you
 can sign in and see a banner asking you to. Reading a public poll is unaffected: no account is needed for
@@ -85,6 +85,12 @@ The database, not just the application, enforces:
 
 That last one is what makes options genuinely immutable once voting starts. The application refuses too,
 but the database is what makes it impossible.
+
+There are exactly two ways past it, and neither is a way around it. An owner who moves the schedule back to
+option collection deletes every ballot on the poll, in the open, after confirming it and with everyone
+taking part notified. An administrator who permanently deletes an archived poll destroys its ballots along
+with everything else it held. In both cases the options become removable because the ballots are already
+gone — never while they exist. See [The poll lifecycle](/docs/poll-lifecycle).
 
 A double-clicked submission produces one ballot, not two, and not an error.
 

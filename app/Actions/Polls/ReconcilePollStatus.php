@@ -29,13 +29,19 @@ class ReconcilePollStatus
     {
         $at ??= CarbonImmutable::now();
 
+        // An archived poll's clock has stopped. Without this the dashboard's
+        // archived list would reconcile a trashed row, and TransitionPoll's
+        // `lockForUpdate()->firstOrFail()` re-read is scoped — so the page that
+        // exists to show archived polls would be the one page that cannot.
+        if ($poll->trashed()) {
+            return $poll;
+        }
+
         if ($poll->status->isTerminal() || $poll->status === PollStatus::Draft) {
             return $poll;
         }
 
-        if (! array_key_exists('options_count', $poll->getAttributes())) {
-            $poll->loadCount('options');
-        }
+        $poll->ensureApprovedOptionsCount();
 
         $target = $this->resolver->resolve(
             $poll->status,

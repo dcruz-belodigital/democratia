@@ -40,7 +40,7 @@ final class PollResultsQuery
         // The submitter is eager-loaded so the results table can credit each
         // option, and so the winning-option award can read who to credit, without
         // a query per option.
-        $options = $poll->options()
+        $options = $poll->approvedOptions()
             ->with('submittedByUser:id,name')
             ->get()
             ->keyBy(fn (PollOption $option): int => (int) $option->getKey());

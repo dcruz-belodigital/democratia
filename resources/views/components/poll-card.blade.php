@@ -48,6 +48,15 @@
 
         <div class="flex shrink-0 items-start gap-1.5">
             <x-poll-status-badge :status="$poll->status" />
+
+            {{--
+                An archived poll appears only in the archived collection, so this
+                badge is never the reader's first news — but a card that looks
+                identical to a live one is a card somebody will act on as if it were.
+            --}}
+            @if ($poll->trashed())
+                <x-badge variant="warning">{{ __('polls.archive.badge') }}</x-badge>
+            @endif
             <x-poll-pin-toggle :poll="$poll" />
         </div>
     </div>

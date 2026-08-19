@@ -22,6 +22,36 @@ automaticamente à votação — não há passo separado — e a sugestão é at
 
 O organizador pode sempre acrescentar opções em qualquer dos modos.
 
+## Aprovar o que os participantes sugerem
+
+Uma votação aberta aos participantes pode também exigir que o organizador aprove cada sugestão antes de
+esta contar. Está desativado a não ser que o organizador o ative, e aplica-se apenas às sugestões de
+outras pessoas — as opções do próprio organizador ficam ativas assim que são escritas.
+
+Enquanto uma sugestão aguarda:
+
+- só quem a fez e o organizador da votação a conseguem ver. Mais ninguém sabe que existe;
+- não consta do boletim e não conta para as duas opções de que uma votação precisa para começar;
+- quem a fez vê-a na página da votação, assinalada como pendente, para que uma sugestão nunca
+  desapareça simplesmente dentro de um formulário.
+
+O organizador aceita-a, ou não. A recusa pode levar um motivo curto e, em qualquer dos casos, quem fez a
+sugestão é informado. Nada é eliminado: uma sugestão recusada, ou que ninguém chegou a ver, mantém o seu
+lugar no registo da votação para o organizador e os administradores consultarem.
+
+**A aprovação sobrevive à recolha.** As sugestões deixam de ser aceites no prazo de recolha, mas o
+organizador pode continuar a aprovar o que já está na fila até ao momento em que a votação abre. A
+partir daí as opções ficam fixas — pela mesma razão por que ficam fixas para todos os outros, porque um
+boletim tem de significar o mesmo para quem vota primeiro e para quem vota por último.
+
+**Tudo o que ainda aguardar quando a votação começa nunca chega a integrar a votação.** Se isso deixar
+menos de duas opções aprovadas, a votação não começa, e o organizador é informado de quantas sugestões
+estão à espera dele em vez de lhe ser mostrada uma contagem que ele vê que está errada.
+
+Se o organizador voltar a desativar a definição, tudo o que ainda aguardava é aceite de imediato — a
+definição desaparecer significa que nada precisa de aprovação. As recusas mantêm-se: desativar a
+definição não desfaz uma decisão já tomada.
+
 ## Gerir opções como organizador
 
 O ecrã de gestão lista todas as opções com um formulário de edição integrado e um botão para remover, além de

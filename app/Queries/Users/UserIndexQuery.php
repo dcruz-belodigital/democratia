@@ -25,7 +25,11 @@ final class UserIndexQuery
     {
         $query = User::query()
             ->withCount([
-                'polls',
+                // Archived polls are counted here, and this is the one screen where
+                // that matters: the count sits beside a Delete button whose refusal
+                // reads the same set. A "0 polls" account the platform refuses to
+                // delete is a contradiction an administrator has to take on trust.
+                'polls' => fn (Builder $polls) => $polls->withTrashed(),
                 'participants',
                 'pollInvitations as invitations_count',
             ])
@@ -54,11 +58,14 @@ final class UserIndexQuery
     public function detail(User $user): User
     {
         return $user->loadCount([
-            'polls',
+            'polls' => fn (Builder $polls) => $polls->withTrashed(),
             'participants',
             'pollInvitations as invitations_count',
         ])->load([
-            'polls' => fn (Builder $query) => $query->latest('updated_at')->limit(10),
+            // Archived polls included, and badged as such in the view: an admin
+            // looking into an account needs to see everything it holds, which is
+            // exactly the set that decides whether the account can be removed.
+            'polls' => fn (Builder $query) => $query->withTrashed()->latest('updated_at')->limit(10),
         ]);
     }
 }

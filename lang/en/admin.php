@@ -11,6 +11,7 @@ return [
     'overview' => [
         'users_title' => 'Accounts',
         'polls_title' => 'Polls by phase',
+        'polls_archived' => '(:count archived)',
         'participation_title' => 'Participation',
         'secrecy_note' => 'These are counts only. Option totals stay unreachable until a poll publishes its results — that rule applies to administrators exactly as it applies to a poll owner.',
     ],
@@ -76,6 +77,7 @@ return [
         'subheading' => 'Every poll on this platform, whoever owns it.',
         'search_placeholder' => 'Search by title',
         'empty' => 'There are no polls on this platform yet.',
+        'empty_archived' => 'No polls on this platform are archived.',
         'all_scope' => 'Everything on this platform',
         'admin_notice' => 'You are seeing this poll as an administrator, not as its owner.',
     ],

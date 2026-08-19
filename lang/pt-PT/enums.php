@@ -81,6 +81,17 @@ return [
         'revoked' => ['label' => 'Acesso revogado'],
     ],
 
+    'poll_option_status' => [
+        'pending' => ['label' => 'Aguarda aprovação'],
+        'approved' => ['label' => 'Aprovada'],
+        'rejected' => ['label' => 'Não aceite'],
+    ],
+
+    'poll_archive_filter' => [
+        'current' => 'Votações atuais',
+        'archived' => 'Votações arquivadas',
+    ],
+
     'poll_activity_event' => [
         'poll_created' => 'Votação criada',
         'poll_updated' => 'Configuração da votação alterada',
@@ -88,13 +99,18 @@ return [
         'option_collection_started' => 'Recolha de opções iniciada',
         'option_collection_closed' => 'Recolha de opções encerrada',
         'voting_started' => 'Votação iniciada',
+        'phase_rewound' => 'Fase recuada',
         'voting_closed' => 'Votação encerrada',
         'results_published' => 'Resultados publicados',
         'results_unpublished' => 'Resultados retirados de vista',
         'poll_cancelled' => 'Votação cancelada',
+        'poll_archived' => 'Votação arquivada',
+        'poll_restored' => 'Votação restaurada',
         'public_id_regenerated' => 'Ligação pública regenerada',
         'option_added' => 'Opção acrescentada',
         'option_updated' => 'Opção editada',
+        'option_approved' => 'Opção aprovada',
+        'option_rejected' => 'Opção recusada',
         'option_removed' => 'Opção removida',
         'options_reordered' => 'Opções reordenadas',
         'users_invited' => 'Pessoas convidadas',

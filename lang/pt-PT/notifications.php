@@ -31,6 +31,74 @@ return [
         'mail_line_two' => 'Ainda não registámos um boletim de voto seu.',
     ],
 
+    /*
+     * Uma votação mudou por baixo de quem está a participar nela. Uma chave por
+     * tipo de alteração, em vez de uma frase montada a partir de fragmentos: o
+     * conteúdo guardado é a chave, pelo que a mensagem é lida no idioma que o
+     * destinatário está a usar quando a abre, e não no que tinha quando foi enviada.
+     */
+    'option_reviewed' => [
+        'approved' => [
+            'title' => 'A sua sugestão foi aprovada',
+            'body' => '«:option» passa a fazer parte de «:poll» e já pode ser votada.',
+            'action' => 'Abrir a votação',
+            'mail_subject' => 'A sua sugestão para «:poll» foi aprovada',
+            'mail_line_two' => 'A votação encerra a :date.',
+        ],
+        'rejected' => [
+            'title' => 'A sua sugestão não foi aceite',
+            'body' => 'O responsável por «:poll» decidiu não incluir «:option».',
+            'action' => 'Abrir a votação',
+            'mail_subject' => 'A sua sugestão para «:poll» não foi aceite',
+            'mail_line_two' => 'Nada mais na sua conta ou no seu boletim foi alterado.',
+        ],
+        'rejected_with_reason' => [
+            'title' => 'A sua sugestão não foi aceite',
+            'body' => 'O responsável por «:poll» decidiu não incluir «:option», porque: :reason',
+            'action' => 'Abrir a votação',
+            'mail_subject' => 'A sua sugestão para «:poll» não foi aceite',
+            'mail_line_two' => 'Nada mais na sua conta ou no seu boletim foi alterado.',
+        ],
+    ],
+
+    'poll_updated' => [
+        'votes_cleared' => [
+            'title' => 'O seu boletim foi eliminado',
+            'body' => '“:poll” voltou à recolha de opções, pelo que os boletins já submetidos foram removidos. Poderá votar de novo a partir de :date.',
+            'action' => 'Abrir a votação',
+            'mail_subject' => 'O seu boletim em “:poll” foi eliminado',
+            'mail_line_two' => 'O responsável reabriu a recolha de opções, o que os boletins já submetidos não podiam sobreviver. Nada mais na sua conta foi alterado.',
+        ],
+        'options_reopened' => [
+            'title' => 'Recolha de opções reaberta',
+            'body' => 'Voltam a poder ser sugeridas opções para “:poll”, até :date.',
+            'action' => 'Sugerir uma opção',
+            'mail_subject' => 'Recolha de opções reaberta em “:poll”',
+            'mail_line_two' => 'A votação começa assim que a recolha voltar a encerrar.',
+        ],
+        'voting_reopened' => [
+            'title' => 'Votação reaberta',
+            'body' => 'A votação em “:poll” está novamente aberta até :date.',
+            'action' => 'Votar',
+            'mail_subject' => 'Votação reaberta em “:poll”',
+            'mail_line_two' => 'Os boletins já submetidos foram mantidos e continuam a contar.',
+        ],
+        'schedule_changed' => [
+            'title' => 'O calendário mudou',
+            'body' => 'As datas de “:poll” foram alteradas. O próximo prazo é :date.',
+            'action' => 'Abrir a votação',
+            'mail_subject' => 'O calendário de “:poll” mudou',
+            'mail_line_two' => 'Abra a votação para ver o calendário completo.',
+        ],
+        'settings_changed' => [
+            'title' => 'Mudou uma votação em que participa',
+            'body' => 'O responsável alterou a configuração de “:poll”.',
+            'action' => 'Abrir a votação',
+            'mail_subject' => '“:poll” foi alterada',
+            'mail_line_two' => 'Abra a votação para ver como está agora.',
+        ],
+    ],
+
     'results_published' => [
         'title' => 'Resultados publicados',
         'body' => 'O resultado de «:poll» está disponível.',

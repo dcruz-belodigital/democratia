@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Queries\Polls;
 
+use App\Enums\PollArchiveFilter;
 use App\Enums\PollParticipationState;
 use App\Enums\PollRole;
 use App\Enums\PollSort;
@@ -38,6 +39,7 @@ final readonly class PollFilters
         public ?PollParticipationState $participation = null,
         public ?string $term = null,
         public PollSort $sort = PollSort::RecentlyUpdated,
+        public PollArchiveFilter $archive = PollArchiveFilter::Current,
     ) {}
 
     /**
@@ -55,6 +57,7 @@ final readonly class PollFilters
             participation: PollParticipationState::tryFromRequest($input['participation'] ?? null),
             term: $term === '' ? null : mb_substr($term, 0, 160),
             sort: PollSort::fromRequest($input['sort'] ?? null),
+            archive: PollArchiveFilter::fromRequest($input['archive'] ?? null),
         );
     }
 
@@ -64,6 +67,12 @@ final readonly class PollFilters
      */
     public function applyTo(Builder $query, ?User $viewer = null): Builder
     {
+        // Applied first, and unconditionally: the archived set is a different
+        // collection, not a narrowing of the current one.
+        if ($this->archive->isArchived()) {
+            $query->onlyTrashed();
+        }
+
         if ($this->status !== null) {
             $query->where('status', $this->status->value);
         }
@@ -90,9 +99,38 @@ final readonly class PollFilters
         return $this->sort->applyTo($query);
     }
 
+    /**
+     * The same filters with the archive scope forced back to its default.
+     *
+     * For collections where archived polls are not merely hidden by default but
+     * must never be reachable at all, whatever the query string says. The public
+     * directory is the one such collection.
+     */
+    public function onlyCurrent(): self
+    {
+        return new self(
+            status: $this->status,
+            visibility: $this->visibility,
+            method: $this->method,
+            role: $this->role,
+            participation: $this->participation,
+            term: $this->term,
+            sort: $this->sort,
+            archive: PollArchiveFilter::default(),
+        );
+    }
+
+    /**
+     * Whether the collection is being read unfiltered.
+     *
+     * The archive scope counts when it is not the default, exactly as the sort does
+     * — otherwise an empty archive renders the "you have no polls yet, create one"
+     * copy, which is wrong twice over.
+     */
     public function isEmpty(): bool
     {
-        return $this->status === null
+        return $this->archive === PollArchiveFilter::default()
+            && $this->status === null
             && $this->visibility === null
             && $this->method === null
             && $this->role === null
@@ -118,6 +156,7 @@ final readonly class PollFilters
             ['role', __('common.filters.role'), $this->role?->label()],
             ['participation', __('common.filters.participation'), $this->participation?->label()],
             ['term', __('common.filters.search'), $this->term],
+            ['archive', __('common.filters.archive'), $this->archive === PollArchiveFilter::default() ? null : $this->archive->label()],
         ] as [$key, $label, $value]) {
             if ($value === null) {
                 continue;
@@ -151,6 +190,7 @@ final readonly class PollFilters
             'participation' => $this->participation?->value,
             'term' => $this->term,
             'sort' => $this->sort === PollSort::default() ? null : $this->sort->value,
+            'archive' => $this->archive === PollArchiveFilter::default() ? null : $this->archive->value,
         ], fn (?string $value): bool => $value !== null && $value !== '');
 
         foreach ($overrides as $key => $value) {

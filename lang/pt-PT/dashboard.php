@@ -79,6 +79,7 @@ return [
     'show_needs_action' => 'Mostrar essas',
     'empty' => 'Ainda não há nada aqui. Crie uma votação ou encontre uma em que participar.',
     'empty_filtered' => 'Nenhuma votação corresponde a estes filtros.',
+    'empty_archived' => 'Não arquivou nenhuma votação.',
 
     'quick_actions' => [
         'heading' => 'Ações rápidas',

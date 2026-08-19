@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Data\PollSchedule;
 use App\Enums\PollInvitationStatus;
 use App\Enums\PollOptionMode;
+use App\Enums\PollOptionStatus;
 use App\Enums\PollStatus;
 use App\Enums\PollVisibility;
 use App\Enums\VotingMethod;
@@ -19,6 +20,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
 /**
@@ -32,6 +34,7 @@ use Illuminate\Support\Str;
     'visibility',
     'is_discoverable',
     'option_mode',
+    'require_option_approval',
     'voting_method',
     'approval_selection_limit',
     'max_participants',
@@ -52,11 +55,31 @@ class Poll extends Model
     use HasFactory;
 
     /**
+     * Archiving is this model's soft delete.
+     *
+     * Read `$poll->delete()` on this class as **archive**, not destroy. That is a
+     * different meaning from `$option->delete()`, `$ballot->delete()` and
+     * `$pin->delete()` elsewhere in the application, which all remove a row for
+     * good, and it is the one thing about this model worth knowing before editing
+     * it. Destroying a poll outright is `PurgePoll`, which is admin-only and has to
+     * walk the children in a specific order.
+     *
+     * Pointing the trait at `archived_at` keeps the schema in the vocabulary the
+     * rest of the lifecycle uses, and the global scope it installs is what keeps
+     * archived polls out of every list, every route binding and the scheduler
+     * without a single query having to remember to ask.
+     */
+    use SoftDeletes;
+
+    public const DELETED_AT = 'archived_at';
+
+    /**
      * @var array<string, mixed>
      */
     protected $attributes = [
         'status' => PollStatus::Draft->value,
         'is_discoverable' => false,
+        'require_option_approval' => false,
         'publish_results_automatically' => true,
         'allow_ballot_edits' => true,
         'allow_participant_option_edits' => true,
@@ -74,6 +97,7 @@ class Poll extends Model
             'is_discoverable' => 'boolean',
             'status' => PollStatus::class,
             'option_mode' => PollOptionMode::class,
+            'require_option_approval' => 'boolean',
             'voting_method' => VotingMethod::class,
             'approval_selection_limit' => 'integer',
             'max_participants' => 'integer',
@@ -89,6 +113,7 @@ class Poll extends Model
             'published_at' => 'datetime',
             'results_published_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'archived_at' => 'datetime',
             'voting_opened_notified_at' => 'datetime',
             'voting_closing_soon_notified_at' => 'datetime',
             'results_published_notified_at' => 'datetime',
@@ -120,10 +145,45 @@ class Poll extends Model
         return $this->hasMany(PollPin::class);
     }
 
-    /** @return HasMany<PollOption, $this> */
+    /**
+     * Every option ever suggested for this poll, whatever became of it.
+     *
+     * This is the record, not the ballot. It includes options still waiting to be
+     * reviewed and options the owner turned down, because an owner moderating
+     * suggestions needs to see what they are moderating and because a suggestion
+     * that was refused still happened. What people may vote on is
+     * `approvedOptions()`.
+     *
+     * @return HasMany<PollOption, $this>
+     */
     public function options(): HasMany
     {
         return $this->hasMany(PollOption::class)->orderBy('position')->orderBy('id');
+    }
+
+    /**
+     * The options a ballot may refer to and a result may contain.
+     *
+     * Identical to `options()` for every poll that does not moderate suggestions,
+     * which is every poll by default. Where the two differ, this is the one that
+     * decides anything: what the ballot screen offers, what the ballot rules
+     * accept, what the scorers see, and whether there is enough to vote on at all.
+     *
+     * @return HasMany<PollOption, $this>
+     */
+    public function approvedOptions(): HasMany
+    {
+        return $this->options()->where('status', PollOptionStatus::Approved->value);
+    }
+
+    /**
+     * Suggestions waiting for the owner to look at them.
+     *
+     * @return HasMany<PollOption, $this>
+     */
+    public function pendingOptions(): HasMany
+    {
+        return $this->options()->where('status', PollOptionStatus::Pending->value);
     }
 
     /** @return HasMany<PollInvitation, $this> */
@@ -216,14 +276,66 @@ class Poll extends Model
     }
 
     /**
-     * Relies on `withCount('options')` when available so lists stay free of
-     * N+1 queries, and falls back to a direct count for single polls.
+     * Whether there is enough to vote on.
+     *
+     * Counts only options people may actually vote for, so a poll whose
+     * suggestions are all still awaiting review cannot start voting on nothing.
+     *
+     * Relies on `withCount('approvedOptions')` when available so lists stay free of
+     * N+1 queries, and falls back to a direct count for single polls. Reading a
+     * differently named attribute from the unfiltered `options_count` is
+     * deliberate: a caller that eager-loaded the wrong one gets one extra query
+     * rather than the wrong answer.
      */
     public function hasEnoughOptionsToVote(): bool
     {
-        $count = $this->options_count ?? $this->options()->count();
+        $count = $this->approved_options_count ?? $this->approvedOptions()->count();
 
         return (int) $count >= $this->minimumOptions();
+    }
+
+    /**
+     * Eager-loads the count `hasEnoughOptionsToVote()` reads.
+     *
+     * A scope rather than a bare `withCount`, so the alias string is written once
+     * in the application. A caller that spelled it itself and got it slightly wrong
+     * would load a count nothing consults, and the poll would answer from a query
+     * instead — quietly, one per row.
+     *
+     * @param  Builder<Poll>  $query
+     * @return Builder<Poll>
+     */
+    #[Scope]
+    protected function withApprovedOptionsCount(Builder $query): Builder
+    {
+        return $query->withCount(['approvedOptions as approved_options_count']);
+    }
+
+    /**
+     * Loads the approved-option count if the caller has not already provided it.
+     *
+     * The three actions that reconcile a poll's phase each need this and each used
+     * to inline the same guarded `loadCount`. Naming it once means the alias string
+     * appears in exactly one place in the application, which is what stops a caller
+     * eager-loading a count under a name `hasEnoughOptionsToVote()` does not read.
+     */
+    public function ensureApprovedOptionsCount(): void
+    {
+        if (! array_key_exists('approved_options_count', $this->getAttributes())) {
+            $this->loadCount(['approvedOptions as approved_options_count']);
+        }
+    }
+
+    /**
+     * Whether suggestions from participants wait for the owner before they count.
+     *
+     * Meaningful only where participants may suggest anything at all, and the
+     * configuration refuses to store it otherwise — but asking both questions here
+     * means no caller has to remember that.
+     */
+    public function moderatesParticipantOptions(): bool
+    {
+        return $this->require_option_approval && $this->option_mode->isOpenToParticipants();
     }
 
     /**

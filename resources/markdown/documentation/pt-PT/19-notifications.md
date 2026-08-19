@@ -25,6 +25,23 @@ um botão de fechar. Passar o rato ou o foco sobre um deles suspende a contagem,
 desapareça a meio de uma frase. Se o seu sistema pedir movimento reduzido, aparecem e desaparecem sem
 qualquer animação.
 
+## O que é enviado, e a quem
+
+| Notificação | Quando é enviada | Quem a recebe |
+| --- | --- | --- |
+| **Foi convidado para uma votação** | de imediato, ao convidar | as pessoas convidadas |
+| **A votação está aberta** | quando a votação começa | votações privadas: os convidados; votações públicas: todos os participantes |
+| **A votação fecha em breve** | nas 24 horas anteriores ao fecho | apenas quem ainda não votou |
+| **Resultados publicados** | na publicação | todos os que conseguem ver a votação |
+
+Cada uma destas é enviada **uma só vez por votação e nunca repetida**, por mais vezes que a votação seja
+aberta ou por mais tempo que a plataforma tenha estado ausente. Ninguém é incomodado com um prazo que já
+cumpriu: o aviso vai apenas para quem não tem boletim entregue.
+
+Quem participou antes de as contas serem exigidas não recebe nada, porque a Democratia não tem forma de o
+contactar — um cookie não é um endereço. Consulte
+[Contas e participação](/docs/accounts-and-participation).
+
 ## Ler
 
 Abrir as suas notificações **não** as marca como lidas. Isto é deliberado: uma lista que se limpa no

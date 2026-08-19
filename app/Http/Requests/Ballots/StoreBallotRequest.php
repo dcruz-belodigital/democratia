@@ -30,7 +30,7 @@ class StoreBallotRequest extends FormRequest
     public function rules(): array
     {
         $poll = $this->poll();
-        $optionCount = $poll->options()->count();
+        $optionCount = $poll->approvedOptions()->count();
 
         if ($poll->voting_method->isRanking()) {
             return [
@@ -57,7 +57,7 @@ class StoreBallotRequest extends FormRequest
                 }
 
                 $poll = $this->poll();
-                $eligible = array_map('intval', $poll->options()->pluck('id')->all());
+                $eligible = array_map('intval', $poll->approvedOptions()->pluck('id')->all());
 
                 $poll->voting_method->isRanking()
                     ? $this->validateRanking($validator, $eligible)

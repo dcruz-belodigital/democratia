@@ -60,6 +60,9 @@ cost more than it saved.
 
 ## Installation
 
+Requires **PHP 8.4**, **Composer**, and **Node 20 or newer** for the asset build — the running
+application needs no Node at all. The database may be **SQLite**, **MySQL 8** or **PostgreSQL**.
+
 ```bash
 composer install
 cp .env.example .env
@@ -78,7 +81,8 @@ npm run build
 > PATH="$HOME/Library/Application Support/Herd/config/nvm/versions/node/v24.18.0/bin:$PATH" npm run build
 > ```
 
-Served by Laravel Herd, the application is available at <http://democratia.test>.
+Served by Laravel Herd, the application is available at <http://democratia.test>. `php artisan test`
+should be green on a fresh checkout; if it is, the installation is sound.
 
 ### Everything at once, for development
 
@@ -107,9 +111,23 @@ MAIL_MAILER=log               # switch to smtp/ses in production
 MAIL_FROM_ADDRESS="no-reply@democratia.test"
 ```
 
-Application-specific settings live in `config/democratia.php`: the supported locales, the default
-poll time zone (`Europe/Lisbon`), the minimum and maximum option counts, the public-identifier
-length, the "voting closes soon" window, and the three cookie names.
+Application-specific settings live in `config/democratia.php`:
+
+| Setting | What it controls |
+| --- | --- |
+| `locales` | Which languages the switcher offers — see [Adding another locale](#adding-another-locale). |
+| `default_timezone` | The zone pre-selected on the poll form; each poll stores its own. It also decides when a daily-reward day rolls over. |
+| `polls.minimum_options` | How many options a poll needs before voting can open. Below two, a vote is not a vote. |
+| `polls.maximum_options` | A ceiling on submissions, so an open poll cannot be flooded. |
+| `polls.public_id_length` | Characters in a participant link. 32 is roughly 190 bits; do not lower it. |
+| `polls.closing_soon_window_hours` | How far ahead the "voting closes soon" reminder looks. |
+| `released_at` | The deployed release date as `YYYY-MM-DD`, shown in the footer. Left unset, the newest changelog entry's date is used. There is no version number. |
+| `theme_cookie`, and the locale and participant cookies | Cookie names and lifetimes. Rename only if one clashes with something else on the domain. |
+
+**Leave `APP_TIMEZONE` as `UTC`.** Every timestamp is stored in UTC and rendered in the poll's own zone,
+so changing it would not help and would make stored data harder to reason about. Broadcasting, Redis and
+filesystem disks stay at their defaults because nothing here uses them: no uploads, no websockets, no
+cache tags.
 
 In production also set:
 
@@ -157,8 +175,19 @@ One cron entry drives the whole poll lifecycle:
 Locally, `php artisan schedule:work` does the same in the foreground. The scheduled command is
 `polls:advance`; it runs every minute, `withoutOverlapping`, `onOneServer`, in the background.
 
-Missing a few minutes of scheduler time is not a problem: the same reconciliation runs when a poll is
-accessed, so nobody ever sees a phase the clock has already left.
+`polls:advance` is written on the assumption that it will overlap with itself, run twice, or run late:
+
+- **Transitions are idempotent** — a poll already in the target phase is skipped.
+- **Notifications are claimed atomically.** Before sending, the command performs a conditional update on
+  the poll's `*_notified_at` column that succeeds for exactly one caller, so two overlapping runs cannot
+  both notify.
+- **Polls are processed in chunks** (`--chunk=100`), so memory does not grow with the number of polls.
+- **A failing poll is logged and skipped**, never allowed to abort the batch. The log entry carries the
+  poll id and the exception, and never a participant token or a vote total.
+
+Missing a few minutes of scheduler time is not a problem either: the same reconciliation runs when a poll
+is accessed, so nobody ever sees a phase the clock has already left. What you lose without the scheduler
+is announcement, not correctness — nobody is told voting opened until somebody visits the poll.
 
 ---
 
@@ -679,10 +708,16 @@ No route, controller or rebuild is involved. In production the parsed output is 
 derived from the newest file timestamp, so editing a page invalidates the cache on its own — there is no
 command to remember.
 
+**The documentation is written for the people using Democratia** — creating a poll, gathering options,
+voting, reading results, points, privacy — and nothing else. Installation, configuration, the code map,
+the scheduler and every command live in this README instead. The split is deliberate: a reader working
+out how to close a poll should never land on a page about cron entries, and a developer should not have
+to guess which half of a page applies to them.
+
 **Translation** works per file: add `resources/markdown/documentation/pt-PT/…` and it is served to
 Portuguese readers. Any page without a translation falls back to English and says so in a notice, which
-is more honest than a half-translated page. The changelog is fully translated; the documentation pages
-are currently English only.
+is more honest than a half-translated page. The changelog is fully translated, and so is all but a
+little of the documentation.
 
 Markdown is rendered with `league/commonmark` (already present via the framework) configured to **strip**
 raw HTML, so a stray tag in a source file can never become markup. Prose styling is hand-written against
@@ -692,6 +727,91 @@ duplication.
 ---
 
 ## Architecture
+
+Writes go through `Actions`, reads through `Queries`. Those two words are the whole architecture
+vocabulary — no repositories, no CQRS terminology, no service locator.
+
+```
+app/
+├── Actions/       one business use case each, command-named
+├── Console/       the scheduled command
+├── Data/          immutable DTOs, including the database-free scoring inputs
+├── Enums/         backed enums with translated labels
+├── Events/        five domain events
+├── Exceptions/    domain refusals, all sharing one base
+├── Http/          thin controllers, form requests, two middleware
+├── Listeners/     notification dispatch
+├── Models/        relationships, casts, scopes, small state questions
+├── Notifications/ four poll notifications over one shared base
+├── Policies/      the whole authorization model, two files
+├── Queries/       read models
+├── Rules/         one custom validation rule
+├── Scoring/       strategies behind one contract
+└── Support/       resolvers, presenters, the markdown loader
+```
+
+### Where the important rules live
+
+| Rule | File |
+| --- | --- |
+| Who can do what | `app/Policies/PollPolicy.php` |
+| Account administration | `app/Policies/UserPolicy.php` |
+| Phase derivation from the clock | `app/Support/PollPhaseResolver.php` |
+| The only writer of a poll's status | `app/Actions/Polls/TransitionPoll.php` |
+| The only place totals are computed | `app/Queries/Polls/PollResultsQuery.php` |
+| Tie-breaking | `app/Scoring/ScoreboardBuilder.php` |
+| Ballot persistence and concurrency | `app/Actions/Ballots/PersistBallot.php` |
+| Participant resolution, both kinds | `app/Actions/Participants/ResolveParticipant.php` |
+
+Read those eight files and you will understand the system.
+
+### Adding a voting method
+
+Scoring sits behind one contract. Implement it, register it, done — no controller and no view changes:
+
+```php
+final class CondorcetScorer implements BallotScorer
+{
+    public function score(array $optionIds, array $ballots): Scoreboard
+    {
+        // $ballots are plain value objects, not Eloquent models.
+    }
+}
+```
+
+Then add a case to `VotingMethod` and map it in `ScorerFactory`. Scorers receive plain identifiers and
+never touch the database, which is why the whole scoring layer is unit-tested without one — and an
+architecture test keeps it that way.
+
+### Validation happens more than once, on purpose
+
+A form request gives somebody a field-level error. An action re-checks the same invariant, because a form
+can be submitted after the world it was rendered against has changed — the first ballot may arrive
+between rendering an edit form and submitting it. The database enforces the ones that must never be
+wrong. That overlap is intentional rather than redundant: a new rule deserves consideration at all three
+layers.
+
+### Frontend conventions
+
+Alpine is used only where the browser knows something the server does not: pointer gestures, elapsed
+time, the clipboard. Every component has a working fallback — the ranking interface's authoritative input
+is a position `<select>` per row, so dragging is a convenience and the ballot submits correctly with
+JavaScript disabled. **Components read their configuration from `data-` attributes**, so no translated
+copy lives in JavaScript and one component serves both languages.
+
+### Conventions worth keeping
+
+- `declare(strict_types=1);` everywhere, enforced by a test.
+- Explicit return types and typed properties.
+- `CarbonImmutable` for every date. Dates are values, not mutable state.
+- Actions named as commands: `PublishPoll`, not `PollPublisher`.
+- No `dd`, `dump` or `ray` in committed code — a test fails the build.
+- Run `vendor/bin/pint` before committing.
+
+Two test files are worth reading before changing anything: `tests/Feature/ResultSecrecyTest.php` and
+`tests/Feature/BallotIntegrityTest.php`. They assert the two properties the product lives or dies by.
+
+### Further reading
 
 See [`docs/architecture.md`](docs/architecture.md) for the reasoning: why Blade and Alpine, how
 participation came to require an account and how the old rows survive, how transitions are coordinated, how
@@ -721,7 +841,7 @@ deletion and retention mean.
 
 ## Test coverage
 
-548 tests, 2123 assertions.
+923 tests, 3648 assertions.
 
 | Area | File | Covers |
 | --- | --- | --- |
@@ -757,6 +877,39 @@ deletion and retention mean.
 
 ---
 
+## Troubleshooting
+
+**A batch of tests fails with CSRF errors ("Page Expired"), missing validation errors, or assertions
+about data you did not create.** The configuration is cached, and a cached configuration overrides
+everything `phpunit.xml` sets: the suite then runs as `local` rather than `testing`, which switches CSRF
+checking back on and — far worse — points the tests at your development database instead of the in-memory
+one. `php artisan optimize` is the usual way into that state and `php artisan config:clear` is the way
+out. The suite now refuses to run at all with a cached configuration, so it announces itself rather than
+producing mystery failures.
+
+**`Illuminate\Foundation\ViteException: Unable to locate file in Vite manifest`.** The assets have not
+been built: `npm run build`, or `npm run dev` while working.
+
+**`npm run build` fails with `styleText`.** An older Node is first on your `PATH`; see
+[Installation](#installation) for the one-line fix. The application itself is unaffected — this is only
+the asset build.
+
+**A poll seems stuck in the wrong phase.** Run `php artisan polls:advance` and read the output; it
+reports how many polls it advanced and how many reminders it sent. If nothing changes, check that the
+poll is not a **draft** — drafts never advance on their own, by design. Phases are reconciled whenever a
+poll is accessed, so a genuinely stuck poll is rare.
+
+**Voting has not opened although the time has passed.** Almost always: the poll has fewer than two
+options, and voting cannot open on one (`polls.minimum_options`). The management page says so.
+
+**No notification email arrived.** In order of likelihood: no queue worker is running
+(`php artisan queue:work`); the scheduler is not running (check the cron entry, or run
+`php artisan polls:advance`); `MAIL_MAILER=log` is writing mail to `storage/logs/laravel.log`, where
+`php artisan pail` will show it; the recipients took part before accounts were required, so there is no
+address to reach; or the notification was claimed and sent once already — check the in-app inbox.
+
+---
+
 ## Known limitations
 
 - **An account is not a person.** Requiring one raises the cost of duplicate voting in a public poll but
@@ -783,11 +936,10 @@ deletion and retention mean.
   moves it to `results_published`, and the lifecycle only allows returning to `closed` from there. Points
   reversal on cancellation therefore covers polls cancelled while collecting or voting, and closed polls
   with manual publication.
-- **The Portuguese documentation is partial by design.** All fifteen user-facing pages are translated;
-  the six developer and operator pages — installation, configuration, roles and administration,
-  automation, for developers, troubleshooting — are English only. Pages without a translation fall back
-  to English *per page* and say so, and the collection never shortens, so every page stays reachable in
-  both languages.
+- **The Portuguese documentation is not quite complete.** Nineteen of the twenty-one pages are
+  translated; *roles and administration* and *troubleshooting* are English only. Pages without a
+  translation fall back to English *per page* and say so, and the collection never shortens, so every
+  page stays reachable in both languages.
 - **No browser tests.** The Alpine components are covered by their server-side contracts and by
   no-JavaScript fallbacks, not by a real browser.
 - **Node 20+ is needed for the asset build** even though the application itself only needs PHP.
